@@ -47,6 +47,8 @@ routes.get("/moedas/saldo", autenticar, exigirPerfil("professor", "aluno"), moed
 
 const resgates = new ResgateController();
 routes.post("/resgates", autenticar, exigirPerfil("aluno"), resgates.resgatar);
+routes.get("/resgates/:codigo", autenticar, exigirPerfil("empresa"), resgates.consultarCupom);
+routes.post("/resgates/:codigo/usar", autenticar, exigirPerfil("empresa"), resgates.usarCupom);
 
 const resumo = new ResumoController();
 routes.get("/resumo", autenticar, resumo.gerar);

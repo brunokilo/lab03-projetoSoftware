@@ -57,6 +57,17 @@ export function codigoCupom(codigo: string): string {
   return `<p style="margin:0 0 20px;padding:14px 18px;background:#edf2ff;border:1px dashed #3b5bdb;border-radius:8px;font-family:Consolas,'Courier New',monospace;font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;color:#1c2f8f;">${escapar(codigo)}</p>`;
 }
 
+// Identificador do QR Code anexado ao e-mail do cupom (a imagem entra no HTML por "cid:")
+export const CID_QR_CODE = "qrcode-cupom";
+
+// QR Code do cupom, com o link de validação embaixo para quem não conseguir ler a imagem
+export function qrCodeCupom(link: string): string {
+  return `<div style="margin:0 0 20px;text-align:center;">
+    <img src="cid:${CID_QR_CODE}" width="200" height="200" alt="QR Code do cupom" style="display:block;margin:0 auto 8px;border:1px solid #e4e7ec;border-radius:8px;">
+    <a href="${escapar(link)}" style="font-size:12px;color:#3b5bdb;word-break:break-all;">${escapar(link)}</a>
+  </div>`;
+}
+
 // Mensagem escrita pelo professor, em destaque e com as quebras de linha preservadas
 export function citacao(texto: string): string {
   return `<blockquote style="margin:0 0 20px;padding:12px 16px;border-left:4px solid #3b5bdb;background:#edf2ff;white-space:pre-wrap;">${escapar(texto)}</blockquote>`;

@@ -1,9 +1,17 @@
 import nodemailer, { Transporter } from "nodemailer";
-import { EmailMontado } from "../templates/email/base";
+import { CID_QR_CODE, EmailMontado } from "../templates/email/base";
 import { confirmacaoEnvioProfessor } from "../templates/email/confirmacaoEnvioProfessor";
 import { recebimentoAluno } from "../templates/email/recebimentoAluno";
 import { cupomAluno } from "../templates/email/cupomAluno";
 import { confirmacaoResgateEmpresa } from "../templates/email/confirmacaoResgateEmpresa";
+import { linkValidacao, QrCodeService } from "./QrCodeService";
+
+// Imagem embutida no corpo do e-mail (o HTML aponta para ela por "cid:")
+interface ImagemEmbutida {
+  cid: string;
+  arquivo: string;
+  conteudo: Buffer;
+}
 
 export interface DadosEnvioMoedas {
   professor: { nome: string; email: string };
@@ -61,8 +69,14 @@ export class EmailService {
     }
   }
 
-  // Aluno e empresa recebem o MESMO código, para a troca ser conferida presencialmente
+  // Aluno e empresa recebem o MESMO código e o MESMO QR Code, para a troca ser conferida presencialmente
   async notificarResgate(d: DadosResgate) {
+    const link = linkValidacao(d.codigo);
+    const qrCode: ImagemEmbutida = {
+      cid: CID_QR_CODE,
+      arquivo: `cupom-${d.codigo}.png`,
+      conteudo: await new QrCodeService().gerarPng(d.codigo),
+    };
     const paraAluno = cupomAluno({
       aluno: d.aluno.nome,
       vantagem: d.vantagem,
@@ -70,6 +84,7 @@ export class EmailService {
       empresa: d.empresa.nome,
       custo: d.custo,
       codigo: d.codigo,
+      linkValidacao: link,
       saldoAtual: d.saldoAluno,
     });
     const paraEmpresa = confirmacaoResgateEmpresa({
@@ -78,19 +93,20 @@ export class EmailService {
       vantagem: d.vantagem,
       custo: d.custo,
       codigo: d.codigo,
+      linkValidacao: link,
     });
 
     // Um e-mail com problema não impede o outro
     const resultados = await Promise.allSettled([
-      this.enviar(d.aluno.email, paraAluno, "aluno"),
-      this.enviar(d.empresa.email, paraEmpresa, "empresa"),
+      this.enviar(d.aluno.email, paraAluno, "aluno", [qrCode]),
+      this.enviar(d.empresa.email, paraEmpresa, "empresa", [qrCode]),
     ]);
     for (const r of resultados) {
       if (r.status === "rejected") console.error("Falha ao enviar e-mail:", r.reason);
     }
   }
 
-  private async enviar(para: string, email: EmailMontado, destinatario: string) {
+  private async enviar(para: string, email: EmailMontado, destinatario: string, imagens: ImagemEmbutida[] = []) {
     const { transporte, remetente, teste } = await this.obterConexao();
     const info = await transporte.sendMail({
       from: remetente,
@@ -98,6 +114,7 @@ export class EmailService {
       subject: email.assunto,
       html: email.html,
       text: email.texto,
+      attachments: imagens.map((i) => ({ filename: i.arquivo, content: i.conteudo, cid: i.cid, contentType: "image/png" })),
     });
     if (teste) {
       console.log(`E-mail do ${destinatario} (${para}): ${nodemailer.getTestMessageUrl(info)}`);
