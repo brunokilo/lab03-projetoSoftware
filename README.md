@@ -315,6 +315,7 @@ JWT_EXPIRES_IN=8h
 | `JWT_SECRET` | Segredo usado para assinar os tokens de login (obrigatório: sem ele a API não sobe) | — |
 | `JWT_EXPIRES_IN` | Validade do token | `8h` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Servidor SMTP para os e-mails (opcionais; ver [E-mail](#-e-mail)) | Ethereal (teste) |
+| `MAILTRAP_API_TOKEN`, `MAILTRAP_INBOX_ID`, `MAILTRAP_FROM_EMAIL`, `MAILTRAP_FROM_NAME` | API HTTPS do Mailtrap para os e-mails (opcionais; ver [E-mail](#-e-mail)) | desligado |
 | `FRONTEND_URL` | Endereço do front-end, usado no link do QR Code dos cupons | `http://localhost:5173` |
 
 #### 📧 E-mail
@@ -323,6 +324,7 @@ A cada envio de moedas o sistema manda dois e-mails: uma **confirmação para o 
 
 A cada troca de vantagem também são dois e-mails, ambos com o **mesmo código** gerado pelo sistema (ex.: `K7QF-M3XA`): o **cupom para o aluno** e a **confirmação para a empresa parceira**, que confere o código na troca presencial.
 
+* **Mailtrap (API HTTPS, recomendado na Railway)**: defina `MAILTRAP_API_TOKEN`. A Railway bloqueia portas SMTP de saída, então o SMTP não funciona lá; a API usa HTTPS. Com `MAILTRAP_INBOX_ID` os e-mails caem na caixa de entrada de teste do Mailtrap (Email Testing, ninguém recebe). Sem ele, a entrega é real (Email Sending) e exige um domínio verificado no Mailtrap, com `MAILTRAP_FROM_EMAIL` num endereço desse domínio.
 * **Sem configurar nada**, o back-end usa o [Ethereal](https://ethereal.email/), um servidor de testes. Os e-mails não chegam a ninguém: o terminal do back-end mostra um link de pré-visualização para cada mensagem. É preciso ter internet.
 * **Para enviar de verdade**, preencha `SMTP_HOST` (e `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) no `backend/.env`. Com Gmail, use uma senha de app.
 * Se o e-mail falhar, o envio das moedas **não é desfeito**: o erro aparece só no log do back-end.
@@ -417,7 +419,10 @@ No projeto da Railway: **New › Database › PostgreSQL**.
 | `JWT_SECRET` | Uma sequência aleatória longa (ex.: `openssl rand -hex 32`) |
 | `UPLOADS_DIR` | `/data` |
 | `FRONTEND_URL` | O domínio do front-end com `https://` (o link do QR Code dos cupons aponta para ele) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcionais. Sem elas, os e-mails vão para o Ethereal (só pré-visualização, ninguém recebe) |
+| `MAILTRAP_API_TOKEN` | Token da API do Mailtrap (use este na Railway; SMTP é bloqueado lá) |
+| `MAILTRAP_INBOX_ID` | Opcional. Com ele, os e-mails vão para a caixa de teste do Mailtrap; sem ele, são entregues de verdade |
+| `MAILTRAP_FROM_EMAIL`, `MAILTRAP_FROM_NAME` | Remetente (com entrega real, o e-mail precisa ser de um domínio verificado) |
+| `SMTP_*` | Opcionais e não funcionam na Railway. Sem nenhuma variável de e-mail, vai para o Ethereal (ninguém recebe) |
 
 Ainda na API:
 
