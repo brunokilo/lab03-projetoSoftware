@@ -61,14 +61,10 @@ export class EmailService {
       saldoAtual: d.saldoAluno,
     });
 
-    // Um e-mail com problema não impede o outro
-    const resultados = await Promise.allSettled([
-      this.enviar(d.professor.email, paraProfessor, "professor"),
-      this.enviar(d.aluno.email, paraAluno, "aluno"),
+    await this.enviarEmSequencia([
+      () => this.enviar(d.professor.email, paraProfessor, "professor"),
+      () => this.enviar(d.aluno.email, paraAluno, "aluno"),
     ]);
-    for (const r of resultados) {
-      if (r.status === "rejected") console.error("Falha ao enviar e-mail:", r.reason);
-    }
   }
 
   // Aluno e empresa recebem o MESMO código e o MESMO QR Code, para a troca ser conferida presencialmente
@@ -98,13 +94,20 @@ export class EmailService {
       linkValidacao: link,
     });
 
-    // Um e-mail com problema não impede o outro
-    const resultados = await Promise.allSettled([
-      this.enviar(d.aluno.email, paraAluno, "aluno", [qrCode]),
-      this.enviar(d.empresa.email, paraEmpresa, "empresa", [qrCode]),
+    await this.enviarEmSequencia([
+      () => this.enviar(d.aluno.email, paraAluno, "aluno", [qrCode]),
+      () => this.enviar(d.empresa.email, paraEmpresa, "empresa", [qrCode]),
     ]);
-    for (const r of resultados) {
-      if (r.status === "rejected") console.error("Falha ao enviar e-mail:", r.reason);
+  }
+
+  // Um de cada vez (o Mailtrap recusa e-mails simultâneos); um e-mail com problema não impede o seguinte
+  private async enviarEmSequencia(envios: Array<() => Promise<void>>) {
+    for (const envio of envios) {
+      try {
+        await envio();
+      } catch (erro) {
+        console.error("Falha ao enviar e-mail:", erro);
+      }
     }
   }
 
@@ -139,10 +142,7 @@ export class EmailService {
       ? `https://sandbox.api.mailtrap.io/api/send/${MAILTRAP_INBOX_ID}`
       : "https://send.api.mailtrap.io/api/send";
 
-    const resposta = await fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${MAILTRAP_API_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const corpo = JSON.stringify({
         from: {
           email: MAILTRAP_FROM_EMAIL || "nao-responda@moedaestudantil.com",
           name: MAILTRAP_FROM_NAME || "Moeda Estudantil",
@@ -158,11 +158,22 @@ export class EmailService {
           disposition: "inline",
           content_id: i.cid,
         })),
-      }),
-      signal: AbortSignal.timeout(15000),
     });
 
-    if (!resposta.ok) {
+    // 429 = limite de envios por segundo: espera um pouco e tenta de novo
+    const TENTATIVAS = 4;
+    for (let tentativa = 1; ; tentativa++) {
+      const resposta = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${MAILTRAP_API_TOKEN}`, "Content-Type": "application/json" },
+        body: corpo,
+        signal: AbortSignal.timeout(15000),
+      });
+      if (resposta.ok) return;
+      if (resposta.status === 429 && tentativa < TENTATIVAS) {
+        await new Promise((r) => setTimeout(r, 1500 * tentativa));
+        continue;
+      }
       throw new Error(`Mailtrap respondeu ${resposta.status}: ${await resposta.text()}`);
     }
   }
