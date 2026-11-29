@@ -82,7 +82,7 @@ O projeto está **em desenvolvimento**. A tabela mostra a situação de cada req
 | Professores pré-cadastrados (nome, CPF, departamento) | 🟡 Parcial | Entidade `Professor` e carga inicial com 2 professores por instituição; sem CRUD |
 | Distribuição semestral de 1.000 moedas com saldo acumulável | ✅ Implementado | Automática ao iniciar o servidor e conferida uma vez por dia |
 | Envio de moedas com motivo obrigatório | ✅ Implementado | Débito, crédito e registro numa única transação do banco; telas e API |
-| Notificação por e-mail (professor e aluno) | ✅ Implementado | Um template para o professor e outro para o aluno; em desenvolvimento usa o Ethereal (ver [E-mail](#-e-mail)) |
+| Notificação por e-mail (professor e aluno) | ✅ Implementado | Um template para o professor e outro para o aluno; enviado pela API HTTPS do Mailtrap (sandbox no deploy) e, em desenvolvimento local sem configuração, pelo Ethereal (ver [E-mail](#-e-mail)) |
 | Extrato de professores e alunos | ✅ Implementado | Saldo e movimentações; preparado para incluir as trocas por vantagens |
 | Resgate de vantagens com cupom e código por e-mail | ✅ Implementado | O aluno troca moedas por uma vantagem; o sistema gera um código único e envia o **mesmo código e o mesmo QR Code** por e-mail ao aluno (cupom) e à empresa (confirmação). Na troca presencial, a empresa lê o QR Code, confere o cupom em "Validar cupom" e confirma o uso, que só vale uma vez. A troca aparece no extrato |
 | Login e autenticação | ✅ Implementado | Login com JWT; cada rota exige o perfil certo, e aluno e empresa só acessam o próprio cadastro (veja [Permissões por perfil](#-permissões-por-perfil)) |
@@ -131,6 +131,8 @@ O projeto está **em desenvolvimento**. A tabela mostra a situação de cada req
 ### ⚙️ Infraestrutura
 
 * **Containerização:** Docker Compose, usado para subir o PostgreSQL
+* **Hospedagem:** Railway (front-end, API e PostgreSQL; ver [Deploy na Railway](#-deploy-na-railway))
+* **E-mail:** API HTTPS do Mailtrap (sandbox de testes), no lugar do SMTP, que a Railway bloqueia
 
 ---
 
@@ -324,9 +326,12 @@ A cada envio de moedas o sistema manda dois e-mails: uma **confirmação para o 
 
 A cada troca de vantagem também são dois e-mails, ambos com o **mesmo código** gerado pelo sistema (ex.: `K7QF-M3XA`): o **cupom para o aluno** e a **confirmação para a empresa parceira**, que confere o código na troca presencial.
 
-* **Mailtrap (API HTTPS, recomendado na Railway)**: defina `MAILTRAP_API_TOKEN`. A Railway bloqueia portas SMTP de saída, então o SMTP não funciona lá; a API usa HTTPS. Com `MAILTRAP_INBOX_ID` os e-mails caem na caixa de entrada de teste do Mailtrap (Email Testing, ninguém recebe). Sem ele, a entrega é real (Email Sending) e exige um domínio verificado no Mailtrap, com `MAILTRAP_FROM_EMAIL` num endereço desse domínio.
-* **Sem configurar nada**, o back-end usa o [Ethereal](https://ethereal.email/), um servidor de testes. Os e-mails não chegam a ninguém: o terminal do back-end mostra um link de pré-visualização para cada mensagem. É preciso ter internet.
-* **Para enviar de verdade**, preencha `SMTP_HOST` (e `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) no `backend/.env`. Com Gmail, use uma senha de app.
+* **Mailtrap (API HTTPS), usado no deploy:** com `MAILTRAP_API_TOKEN` definido, o back-end envia pela API HTTPS do Mailtrap. A Railway bloqueia as portas SMTP de saída, então o SMTP não funciona lá; a API usa HTTPS.
+  * **Sandbox (como está no deploy):** com `MAILTRAP_INBOX_ID` (o número que aparece na URL do sandbox, `mailtrap.io/sandboxes/<id>`), os e-mails caem na caixa de testes do painel do Mailtrap, com HTML e QR Code. **Ninguém recebe de verdade**, nem alunos com e-mail real.
+  * **Entrega real:** sem `MAILTRAP_INBOX_ID`, usa o Email Sending do Mailtrap, que entrega aos destinatários. Exige um **domínio verificado** no Mailtrap (registros DNS) e `MAILTRAP_FROM_EMAIL` com um endereço desse domínio.
+  * **Limite do plano grátis:** o Mailtrap recusa (`429`) vários e-mails em sequência. Por isso o sistema envia **um de cada vez** e, ao ser recusado, tenta de novo (até 5 vezes, a cada 6 s). O envio roda em segundo plano, então o segundo e-mail pode chegar alguns segundos depois do primeiro.
+* **Sem configurar nada** (desenvolvimento local), o back-end usa o [Ethereal](https://ethereal.email/), um servidor de testes. Os e-mails não chegam a ninguém: o terminal do back-end mostra um link de pré-visualização para cada mensagem. É preciso ter internet.
+* **SMTP próprio (só fora da Railway):** preencha `SMTP_HOST` (e `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) no `backend/.env`. Com Gmail, use uma senha de app. Vale só se `MAILTRAP_API_TOKEN` não estiver definido.
 * Se o e-mail falhar, o envio das moedas **não é desfeito**: o erro aparece só no log do back-end.
 
 #### Usuários de teste
@@ -405,6 +410,8 @@ A aplicação fica disponível em **http://localhost:5173**.
 
 O projeto sobe na [Railway](https://railway.com) como três serviços no mesmo projeto: o banco, a API e o front-end. Os dois últimos vêm deste repositório, cada um com a sua pasta.
 
+No deploy atual, o sistema está em https://pretty-rebirth-production-9cd4db31.up.railway.app e a API em https://lab03-projetosoftware-production-e7c69311.up.railway.app. Os e-mails passam pelo Mailtrap em modo de teste (sandbox): ficam na caixa de testes do Mailtrap e não chegam aos destinatários (ver [E-mail](#-e-mail)).
+
 ### 1. Banco de dados
 
 No projeto da Railway: **New › Database › PostgreSQL**.
@@ -415,19 +422,19 @@ No projeto da Railway: **New › Database › PostgreSQL**.
 
 | Variável | Valor |
 | :--- | :--- |
-| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do passo 1) |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do passo 1). Se a referência chegar vazia, cole o `DATABASE_URL` do card do Postgres como valor direto (`postgresql://...@postgres.railway.internal:5432/railway`) |
 | `JWT_SECRET` | Uma sequência aleatória longa (ex.: `openssl rand -hex 32`) |
 | `UPLOADS_DIR` | `/data` |
 | `FRONTEND_URL` | O domínio do front-end com `https://` (o link do QR Code dos cupons aponta para ele) |
-| `MAILTRAP_API_TOKEN` | Token da API do Mailtrap (use este na Railway; SMTP é bloqueado lá) |
-| `MAILTRAP_INBOX_ID` | Opcional. Com ele, os e-mails vão para a caixa de teste do Mailtrap; sem ele, são entregues de verdade |
+| `MAILTRAP_API_TOKEN` | Token da API do Mailtrap (obrigatório para enviar e-mails na Railway; o SMTP é bloqueado lá) |
+| `MAILTRAP_INBOX_ID` | ID do sandbox do Mailtrap (o número em `mailtrap.io/sandboxes/<id>`). É o que o deploy usa: os e-mails ficam na caixa de testes. Sem ele, são entregues de verdade (exige domínio verificado) |
 | `MAILTRAP_FROM_EMAIL`, `MAILTRAP_FROM_NAME` | Remetente (com entrega real, o e-mail precisa ser de um domínio verificado) |
 | `SMTP_*` | Opcionais e não funcionam na Railway. Sem nenhuma variável de e-mail, vai para o Ethereal (ninguém recebe) |
 
 Ainda na API:
 
 - **Volume:** clique com o botão direito no serviço › **Attach Volume**, com o caminho de montagem `/data`. É onde ficam as fotos das vantagens; sem volume, elas somem a cada deploy.
-- **Domínio:** em **Settings › Networking › Generate Domain**, gere o endereço público da API.
+- **Domínio:** em **Settings › Networking › Generate Domain**, gere o endereço público da API. A porta do domínio precisa ser a que o app escuta (`PORT`, 8080 na Railway).
 
 As tabelas, as instituições e os professores são criados sozinhos na primeira inicialização.
 
@@ -437,7 +444,8 @@ Outro **New › GitHub Repo** com o mesmo repositório, agora com **Root Directo
 
 | Variável | Valor |
 | :--- | :--- |
-| `VITE_API_URL` | O domínio da API com `https://`, sem barra no fim (ex.: `https://moeda-api.up.railway.app`) |
+| `VITE_API_URL` | O domínio da API com `https://`, sem barra no fim (no deploy atual: `https://lab03-projetosoftware-production-e7c69311.up.railway.app`) |
+| `PORT` | Opcional. Use o mesmo número da porta do domínio (ex.: `8080`) |
 
 O `VITE_API_URL` é lido no build, então qualquer mudança nele exige um novo deploy do front-end. Depois, gere o domínio do front-end em **Settings › Networking › Generate Domain**: esse é o endereço do sistema.
 
