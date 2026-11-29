@@ -32,6 +32,7 @@ const MENU: GrupoMenu[] = [
     itens: [
       { pagina: "vantagens", rotulo: "Vantagens", icone: "presente" },
       { pagina: "minhas-vantagens", rotulo: "Minhas vantagens", icone: "presente" },
+      { pagina: "validar-cupom", rotulo: "Validar cupom", icone: "sucesso" },
     ],
   },
   { secao: "Conta", itens: [{ pagina: "meu-cadastro", rotulo: "Meu cadastro", icone: "editar" }] },

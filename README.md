@@ -84,7 +84,7 @@ O projeto está **em desenvolvimento**. A tabela mostra a situação de cada req
 | Envio de moedas com motivo obrigatório | ✅ Implementado | Débito, crédito e registro numa única transação do banco; telas e API |
 | Notificação por e-mail (professor e aluno) | ✅ Implementado | Um template para o professor e outro para o aluno; em desenvolvimento usa o Ethereal (ver [E-mail](#-e-mail)) |
 | Extrato de professores e alunos | ✅ Implementado | Saldo e movimentações; preparado para incluir as trocas por vantagens |
-| Resgate de vantagens com cupom e código por e-mail | ✅ Implementado | O aluno troca moedas por uma vantagem; o sistema gera um código e envia o **mesmo código** por e-mail ao aluno (cupom) e à empresa (confirmação). A troca aparece no extrato |
+| Resgate de vantagens com cupom e código por e-mail | ✅ Implementado | O aluno troca moedas por uma vantagem; o sistema gera um código único e envia o **mesmo código e o mesmo QR Code** por e-mail ao aluno (cupom) e à empresa (confirmação). Na troca presencial, a empresa lê o QR Code, confere o cupom em "Validar cupom" e confirma o uso, que só vale uma vez. A troca aparece no extrato |
 | Login e autenticação | ✅ Implementado | Login com JWT; cada rota exige o perfil certo, e aluno e empresa só acessam o próprio cadastro (veja [Permissões por perfil](#-permissões-por-perfil)) |
 
 ---
@@ -230,7 +230,9 @@ Rotas marcadas com 🔒 exigem o cabeçalho `Authorization: Bearer <token>` devo
 | `POST` | `/moedas/enviar` | 🔒 Professor | Envia moedas a um aluno (`alunoId`, `valor`, `motivo`); o professor vem do token |
 | `GET` | `/moedas/saldo` | 🔒 Professor e aluno | Saldo de quem está logado |
 | `GET` | `/moedas/extrato` | 🔒 Professor e aluno | Saldo e movimentações de quem está logado |
-| `POST` | `/resgates` | 🔒 Aluno | Troca moedas por uma vantagem (`vantagemId`); o aluno vem do token. Devolve o `codigo` do cupom e o novo saldo, e envia o mesmo código por e-mail ao aluno e à empresa |
+| `POST` | `/resgates` | 🔒 Aluno | Troca moedas por uma vantagem (`vantagemId`); o aluno vem do token. Devolve o `codigo` do cupom, o `qrCode` (PNG em data URL) e o novo saldo, e envia o mesmo código e o mesmo QR Code por e-mail ao aluno e à empresa |
+| `GET` | `/resgates/:codigo` | 🔒 Empresa dona | Consulta um cupom pelo código (vantagem, aluno, valor, data da troca e `usadoEm`); cupom de outra empresa responde 404 |
+| `POST` | `/resgates/:codigo/usar` | 🔒 Empresa dona | Confirma o uso na troca presencial; um cupom já usado responde 409 |
 | `GET` | `/vantagens` | 🔒 Aluno e professor | Catálogo das vantagens ativas, da mais barata para a mais cara |
 | `GET` | `/vantagens/minhas` | 🔒 Empresa | Vantagens da empresa logada, inclusive as inativas |
 | `POST` | `/vantagens` | 🔒 Empresa | Cadastra vantagem (`nome`, `descricao`, `custoMoedas`, `foto`); a empresa vem do token |
@@ -313,6 +315,7 @@ JWT_EXPIRES_IN=8h
 | `JWT_SECRET` | Segredo usado para assinar os tokens de login (obrigatório: sem ele a API não sobe) | — |
 | `JWT_EXPIRES_IN` | Validade do token | `8h` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Servidor SMTP para os e-mails (opcionais; ver [E-mail](#-e-mail)) | Ethereal (teste) |
+| `FRONTEND_URL` | Endereço do front-end, usado no link do QR Code dos cupons | `http://localhost:5173` |
 
 #### 📧 E-mail
 
@@ -413,6 +416,7 @@ No projeto da Railway: **New › Database › PostgreSQL**.
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao banco do passo 1) |
 | `JWT_SECRET` | Uma sequência aleatória longa (ex.: `openssl rand -hex 32`) |
 | `UPLOADS_DIR` | `/data` |
+| `FRONTEND_URL` | O domínio do front-end com `https://` (o link do QR Code dos cupons aponta para ele) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Opcionais. Sem elas, os e-mails vão para o Ethereal (só pré-visualização, ninguém recebe) |
 
 Ainda na API:

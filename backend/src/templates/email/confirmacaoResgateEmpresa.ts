@@ -1,4 +1,4 @@
-import { codigoCupom, EmailMontado, escapar, moedas, moldura } from "./base";
+import { codigoCupom, EmailMontado, escapar, moedas, moldura, qrCodeCupom } from "./base";
 
 export interface DadosConfirmacaoResgate {
   empresa: string;
@@ -6,6 +6,7 @@ export interface DadosConfirmacaoResgate {
   vantagem: string;
   custo: number;
   codigo: string;
+  linkValidacao: string;
 }
 
 // Template da EMPRESA: avisa que um aluno trocou uma vantagem e traz o mesmo código enviado ao aluno
@@ -16,7 +17,8 @@ export function confirmacaoResgateEmpresa(d: DadosConfirmacaoResgate): EmailMont
      <p style="margin:0 0 16px;">O aluno <strong>${escapar(d.aluno)}</strong> trocou <strong>${escapar(moedas(d.custo))}</strong> pela vantagem <strong>${escapar(d.vantagem)}</strong>.</p>
      <p style="margin:0 0 8px;"><strong>Código do cupom:</strong></p>
      ${codigoCupom(d.codigo)}
-     <p style="margin:0;">O aluno vai apresentar este mesmo código na troca presencial. Confira se o código informado por ele é igual ao acima antes de entregar a vantagem.</p>`,
+     ${qrCodeCupom(d.linkValidacao)}
+     <p style="margin:0;">Na troca presencial, leia o QR Code do aluno (ou abra o link acima) com a conta da empresa e confirme o uso antes de entregar a vantagem. O sistema recusa um cupom que já foi usado.</p>`,
   );
 
   const texto = [
@@ -25,8 +27,9 @@ export function confirmacaoResgateEmpresa(d: DadosConfirmacaoResgate): EmailMont
     `O aluno ${d.aluno} trocou ${moedas(d.custo)} pela vantagem ${d.vantagem}.`,
     "",
     `Código do cupom: ${d.codigo}`,
+    `Link de validação: ${d.linkValidacao}`,
     "",
-    "O aluno vai apresentar este mesmo código na troca presencial. Confira se o código informado por ele é igual ao acima antes de entregar a vantagem.",
+    "Na troca presencial, leia o QR Code do aluno (ou abra o link acima) com a conta da empresa e confirme o uso antes de entregar a vantagem. O sistema recusa um cupom que já foi usado.",
   ].join("\n");
 
   return { assunto: `Troca de vantagem: ${d.vantagem} (código ${d.codigo})`, html, texto };

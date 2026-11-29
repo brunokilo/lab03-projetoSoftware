@@ -16,6 +16,10 @@ export class Resgate extends Transacao {
   @Column({ name: "empresa_nome", type: "varchar", length: 255, nullable: true })
   empresaNome: string;
 
+  // Quando a empresa confirmou o cupom na troca presencial; nulo enquanto ele não foi usado
+  @Column({ name: "usado_em", type: "timestamp", nullable: true })
+  usadoEm: Date | null;
+
 
   @ManyToOne(() => Aluno, { nullable: true })
   @JoinColumn({ name: "resgate_aluno_id" })

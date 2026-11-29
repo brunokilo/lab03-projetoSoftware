@@ -55,9 +55,11 @@ export default function TrocaVantagem({ vantagem, saldo, aoTrocar, aoFechar }: P
         <div className="codigo-cupom" aria-label="Código do cupom">
           {resgate.codigo}
         </div>
+        <img className="qrcode-cupom" src={resgate.qrCode} width={200} height={200} alt={`QR Code do cupom ${resgate.codigo}`} />
         <p className="texto-suave">
-          Apresente este código na troca presencial. Enviamos o cupom para o seu e-mail, e a empresa recebeu o mesmo
-          código para conferir. Seu novo saldo é de {exibirMoedas(resgate.saldoAluno)}.
+          Na troca presencial, mostre o QR Code ou informe o código: a empresa confere e confirma o uso, e cada cupom
+          vale uma única vez. O cupom também foi enviado para o seu e-mail. Seu novo saldo é de{" "}
+          {exibirMoedas(resgate.saldoAluno)}.
         </p>
       </Modal>
     );

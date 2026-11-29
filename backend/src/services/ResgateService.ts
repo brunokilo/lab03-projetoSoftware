@@ -6,6 +6,7 @@ import { Resgate } from "../entities/Resgate";
 import { Vantagem } from "../entities/Vantagem";
 import { AppError } from "../errors/AppError";
 import { EmailService } from "./EmailService";
+import { QrCodeService } from "./QrCodeService";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,12 +19,28 @@ function gerarCodigo(): string {
   return `${sorteio()}-${sorteio()}`;
 }
 
+// Código ainda não usado por nenhum resgate. Com 31^8 combinações a repetição é raríssima,
+// mas, se acontecer, sorteia de novo em vez de cair na restrição de unicidade do banco
+async function gerarCodigoUnico(manager: typeof AppDataSource.manager) {
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    const codigo = gerarCodigo();
+    if (!(await manager.exists(Resgate, { where: { codigo } }))) return codigo;
+  }
+  throw new AppError("Não foi possível gerar o código do cupom. Tente novamente.", 503);
+}
+
+// "k7qf-m3xa " -> "K7QF-M3XA": aceita o código digitado à mão, em minúsculas ou com espaços
+function normalizarCodigo(codigo: string) {
+  return codigo.trim().toUpperCase();
+}
+
 export interface ResgateDados {
   vantagemId?: string;
 }
 
 export class ResgateService {
   private emails = new EmailService();
+  private qrCodes = new QrCodeService();
 
   // O aluno troca moedas por uma vantagem. Debitar a conta e registrar o resgate acontecem juntos:
   // se qualquer passo falhar, nada é gravado. O mesmo código vai para o aluno e para a empresa.
@@ -56,7 +73,7 @@ export class ResgateService {
 
       const resgate = new Resgate();
       resgate.valor = vantagem.custoMoedas;
-      resgate.codigo = gerarCodigo();
+      resgate.codigo = await gerarCodigoUnico(manager);
       resgate.aluno = aluno;
       resgate.vantagem = vantagem;
       resgate.empresa = vantagem.empresa;
@@ -90,6 +107,40 @@ export class ResgateService {
     // continua válida e o erro só vai para o log
     void this.emails.notificarResgate(aviso).catch((erro) => console.error("Falha ao enviar e-mails:", erro));
 
-    return resposta;
+    return { ...resposta, qrCode: await this.qrCodes.gerarDataUrl(resposta.codigo) };
+  }
+
+  // A empresa consulta um cupom dela pelo código (lido no QR Code ou digitado). Cupom de outra empresa
+  // responde como inexistente, para não revelar trocas alheias
+  async consultarCupom(empresaId: string, codigo: string) {
+    const resgate = await AppDataSource.getRepository(Resgate).findOne({
+      where: { codigo: normalizarCodigo(codigo) },
+      relations: { aluno: true, empresa: true },
+    });
+    if (!resgate || resgate.empresa?.id !== empresaId) throw new AppError("Cupom não encontrado", 404);
+    return {
+      codigo: resgate.codigo,
+      vantagem: resgate.vantagemNome,
+      aluno: resgate.aluno?.nome ?? "Aluno removido",
+      valor: resgate.valor,
+      dataHora: resgate.dataHora,
+      usadoEm: resgate.usadoEm,
+    };
+  }
+
+  // Confirma o uso na troca presencial. A atualização só acontece se o cupom ainda não foi usado:
+  // dois scans ao mesmo tempo não conseguem confirmar o mesmo cupom duas vezes
+  async usarCupom(empresaId: string, codigo: string) {
+    const atual = await this.consultarCupom(empresaId, codigo);
+    const resultado = await AppDataSource.createQueryBuilder()
+      .update(Resgate)
+      .set({ usadoEm: new Date() })
+      .where("codigo = :codigo AND usado_em IS NULL", { codigo: atual.codigo })
+      .execute();
+    if (!resultado.affected) {
+      const usado = await this.consultarCupom(empresaId, codigo);
+      throw new AppError(`Este cupom já foi usado em ${usado.usadoEm?.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`, 409);
+    }
+    return this.consultarCupom(empresaId, codigo);
   }
 }
