@@ -160,8 +160,8 @@ export class EmailService {
         })),
     });
 
-    // 429 = limite de envios por segundo: espera um pouco e tenta de novo
-    const TENTATIVAS = 4;
+    // 429 = limite de envios do plano grátis do Mailtrap: espera e tenta de novo (o envio roda em segundo plano)
+    const TENTATIVAS = 5;
     for (let tentativa = 1; ; tentativa++) {
       const resposta = await fetch(url, {
         method: "POST",
@@ -171,7 +171,7 @@ export class EmailService {
       });
       if (resposta.ok) return;
       if (resposta.status === 429 && tentativa < TENTATIVAS) {
-        await new Promise((r) => setTimeout(r, 1500 * tentativa));
+        await new Promise((r) => setTimeout(r, 6000));
         continue;
       }
       throw new Error(`Mailtrap respondeu ${resposta.status}: ${await resposta.text()}`);
