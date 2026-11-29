@@ -1764,3 +1764,74 @@ td.motivo {
   letter-spacing: 1px;
   white-space: nowrap;
 }
+
+/* ===== Cupom: QR Code e validação ===== */
+.qrcode-cupom {
+  display: block;
+  margin: 0 auto 16px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--superficie);
+}
+
+.validar-busca {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.validar-busca .campo {
+  flex: 1;
+  max-width: 360px;
+}
+
+.campo-codigo {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+
+.validar-resultado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.validar-resultado .dados-cadastro {
+  width: 100%;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.situacao-cupom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.situacao-cupom.disponivel {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.situacao-cupom.usado {
+  background: var(--dourado-suave);
+  color: #7a4d00;
+}
+
+@media (max-width: 640px) {
+  .validar-busca {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .validar-busca .campo {
+    max-width: none;
+  }
+}

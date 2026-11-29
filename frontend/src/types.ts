@@ -89,6 +89,18 @@ export interface ResgateRealizado {
   vantagem: { id: string; nome: string };
   empresa: { id: string; nome: string };
   saldoAluno: number;
+  // QR Code do cupom (PNG em data URL), o mesmo enviado por e-mail
+  qrCode: string;
+}
+
+// Cupom consultado pela empresa na validação (GET /resgates/:codigo)
+export interface CupomValidacao {
+  codigo: string;
+  vantagem: string;
+  aluno: string;
+  valor: number;
+  dataHora: string;
+  usadoEm: string | null;
 }
 
 export interface Extrato {

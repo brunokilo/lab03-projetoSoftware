@@ -13,6 +13,7 @@ import Extrato from "./pages/Extrato";
 import Vantagens from "./pages/Vantagens";
 import MinhasVantagens from "./pages/MinhasVantagens";
 import MeuCadastro from "./pages/MeuCadastro";
+import ValidarCupom from "./pages/ValidarCupom";
 import Login from "./pages/Login";
 
 // Controla a sessão: sem usuário logado só aparece o login
@@ -153,6 +154,7 @@ function Painel({
       {pagina === "extrato" && <Extrato perfil={usuario.perfil} />}
       {pagina === "vantagens" && <Vantagens perfil={usuario.perfil} notificar={notificar} />}
       {pagina === "minhas-vantagens" && <MinhasVantagens abrirCadastro={novo} notificar={notificar} />}
+      {pagina === "validar-cupom" && <ValidarCupom key={rota.parametro} codigoInicial={rota.parametro} notificar={notificar} />}
       {pagina === "meu-cadastro" && (
         <MeuCadastro
           usuario={usuario}
