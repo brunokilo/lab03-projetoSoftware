@@ -49,10 +49,4 @@ Resgate --> ContaAluno : 7.2: possuiSaldo(custo)
 Resgate --> ContaAluno : 7.3: debitar(custo)
 Resgate --> SistemaEmail : 7.4: notificarAlunoEEmpresa(codigoCupom)
 
-legend bottom
-  Mensagens numeradas na ordem de execução. Números com ponto (2.1, 4.1...) são
-  mensagens disparadas pela mensagem de nível acima.
-  <<sistema externo>>: atores externos ao sistema, como no diagrama de casos de uso.
-endlegend
-
 @enduml
