@@ -154,7 +154,7 @@ Descreva aqui como foi a experiência do grupo ao configurar e executar o projet
     * **Evidência/Exemplo:** _(Cite o arquivo e a linha onde um problema foi encontrado)_
 
 ### 6.2. Testabilidade e Cobertura
-* **Presença de Testes:** O projeto possui testes (Unitários, Integração, End-to-End)?
+* **Presença de Testes:** O projeto possui testes (Unitários, Integração, End-to-End)
 * **Cobertura (Estimada/Medida):** Qual é a cobertura de código (Se houver ferramenta para medir, cite o percentual)?
     * **Qualidade dos Testes:** Os testes focam na lógica de negócio (camada Service) ou apenas na integração do sistema (testando o Controller e persistência)?
     * **Mocking:** O uso de *mocks* e *stubs* é adequado para isolar as dependências e testar unidades de código?
