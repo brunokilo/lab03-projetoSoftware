@@ -25,7 +25,7 @@ AlunoController -> AlunoService : criar(dados)
 AlunoService -> AlunoService : validar dados
 alt campo obrigatório ausente (inclusive instituicaoId)
   AlunoService --> AlunoController : AppError 400 "O campo <campo> é obrigatório"
-  AlunoController --> Frontend : 400 { erro }
+  AlunoController --> Frontend : 400 Bad Request { erro }
 else dados válidos
   AlunoService -> InstituicaoRepository : buscarPorId(instituicaoId)
   InstituicaoRepository -> BD : buscar instituição pelo id
@@ -33,7 +33,7 @@ else dados válidos
   InstituicaoRepository --> AlunoService : instituição ou nulo
   alt instituição não encontrada
     AlunoService --> AlunoController : AppError 404 "Instituição não encontrada"
-    AlunoController --> Frontend : 404 { erro }
+    AlunoController --> Frontend : 404 Not Found { erro }
   else instituição encontrada
     AlunoService -> AlunoClasse : instituicao = instituição selecionada
     AlunoService -> AlunoRepository : salvar(aluno)
@@ -42,7 +42,7 @@ else dados válidos
       BD --> AlunoRepository : erro 23505
       AlunoRepository --> AlunoService : erro 23505
       AlunoService --> AlunoController : erro 23505
-      AlunoController --> Frontend : 409 "Já existe um cadastro com esse email, CPF ou CNPJ"
+      AlunoController --> Frontend : 409 Conflict { erro: "Já existe um cadastro com esse email, CPF ou CNPJ" }
     else aluno salvo
       BD --> AlunoRepository : ok
       AlunoRepository --> AlunoService : aluno

@@ -40,11 +40,11 @@ end
 deactivate Serv
 
 alt sucesso
-  Ctrl --> Tela : 200 { token, usuario }
+  Ctrl --> Tela : 200 OK { token, usuario }
   Tela -> Tela : guardarToken(token) no localStorage
   Tela --> U : painel com o menu do perfil
 else erro
-  Ctrl --> Tela : 400/401 { erro }
+  Ctrl --> Tela : 400 Bad Request / 401 Unauthorized { erro }
   Tela --> U : mensagem de erro
 end
 deactivate Ctrl
@@ -55,5 +55,5 @@ Ctrl -> Serv : me(usuario)
 Serv -> Repo : buscarPorId(id, perfil)
 Repo -> BD : SELECT ... WHERE id = :id
 Serv --> Ctrl : dados públicos (sem senha)
-Ctrl --> Tela : 200 usuario
+Ctrl --> Tela : 200 OK { usuario }
 @enduml

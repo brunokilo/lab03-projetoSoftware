@@ -14,13 +14,13 @@ database "PostgreSQL" as BD
 
 P -> Tela : abre "Enviar moedas"
 Tela -> Mw : GET /moedas/saldo e GET /alunos
-Mw --> Tela : saldo do professor e alunos (id, nome, curso, instituição)
+Mw --> Tela : 200 OK: saldo do professor e alunos (id, nome, curso, instituição)
 P -> Tela : escolhe aluno, quantidade e motivo
 Tela -> Tela : valida aluno, inteiro > 0, saldo suficiente e motivo
 Tela -> Mw : POST /moedas/enviar { alunoId, valor, motivo }\nAuthorization: Bearer token
 activate Mw
 alt sem token, token inválido ou perfil diferente de professor
-  Mw --> Tela : 401 / 403
+  Mw --> Tela : 401 Unauthorized / 403 Forbidden { erro }
 else
   Mw -> Ctrl : req.usuario = { id, perfil }
   deactivate Mw
@@ -54,7 +54,7 @@ else
     end
   end
   deactivate Serv
-  Ctrl --> Tela : 201 envio ou { erro }
+  Ctrl --> Tela : 201 Created { envio }\nou 400 Bad Request / 404 Not Found { erro }
   deactivate Ctrl
 end
 Tela --> P : aviso "N moedas enviadas para <aluno>" e novo saldo

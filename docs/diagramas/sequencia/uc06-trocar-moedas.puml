@@ -13,14 +13,14 @@ participant EmailService
 
 Frontend -> ResgateController : POST /resgates { vantagemId }
 alt token ausente, expirado ou inválido
-  ResgateController --> Frontend : 401 { erro }
+  ResgateController --> Frontend : 401 Unauthorized { erro }
 else perfil sem permissão (não é aluno)
-  ResgateController --> Frontend : 403 { erro }
+  ResgateController --> Frontend : 403 Forbidden { erro }
 else autorizado
   ResgateController -> ResgateService : resgatar(alunoId, vantagemId)
   alt vantagemId ausente
     ResgateService --> ResgateController : AppError 400 "O campo vantagemId é obrigatório"
-    ResgateController --> Frontend : 400 { erro }
+    ResgateController --> Frontend : 400 Bad Request { erro }
   end
 
   ResgateService -> AlunoRepository : buscarPorId(alunoId)
@@ -29,7 +29,7 @@ else autorizado
   AlunoRepository --> ResgateService : aluno ou nulo
   alt aluno não encontrado
     ResgateService --> ResgateController : AppError 404 "Aluno não encontrado"
-    ResgateController --> Frontend : 404 { erro }
+    ResgateController --> Frontend : 404 Not Found { erro }
   else aluno encontrado
     ResgateService -> VantagemRepository : buscarPorId(vantagemId)
     VantagemRepository -> BD : buscar vantagem
@@ -37,15 +37,15 @@ else autorizado
     VantagemRepository --> ResgateService : vantagem ou nulo
     alt vantagem não encontrada
       ResgateService --> ResgateController : AppError 404 "Vantagem não encontrada"
-      ResgateController --> Frontend : 404 { erro }
+      ResgateController --> Frontend : 404 Not Found { erro }
     else vantagem encontrada
       ResgateService -> ResgateService : validar vantagem ativa e saldo
       alt vantagem inativa
         ResgateService --> ResgateController : AppError 400 "Essa vantagem não está mais disponível"
-        ResgateController --> Frontend : 400 { erro }
+        ResgateController --> Frontend : 400 Bad Request { erro }
       else saldo insuficiente
         ResgateService --> ResgateController : AppError 400 "Saldo insuficiente para trocar por essa vantagem"
-        ResgateController --> Frontend : 400 { erro }
+        ResgateController --> Frontend : 400 Bad Request { erro }
       else vantagem ativa e saldo suficiente
         ResgateService -> AlunoClasse : conta.debitar(custoMoedas)
         AlunoClasse --> ResgateService : saldo atualizado

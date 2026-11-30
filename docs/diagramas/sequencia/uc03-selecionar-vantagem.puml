@@ -9,9 +9,9 @@ participant "Banco de dados" as BD
 
 Frontend -> VantagemController : GET /vantagens
 alt token ausente, expirado ou inválido
-  VantagemController --> Frontend : 401 { erro }
+  VantagemController --> Frontend : 401 Unauthorized { erro }
 else perfil sem permissão (não é aluno nem professor)
-  VantagemController --> Frontend : 403 { erro }
+  VantagemController --> Frontend : 403 Forbidden { erro }
 else autorizado
   VantagemController -> VantagemService : listarCatalogo()
   VantagemService -> VantagemRepository : listarAtivas()
@@ -30,10 +30,10 @@ BD --> VantagemRepository : vantagem ou nulo
 VantagemRepository --> VantagemService : vantagem ou nulo
 alt id não é um UUID válido
   VantagemService --> VantagemController : erro de id inválido
-  VantagemController --> Frontend : 400 { erro }
+  VantagemController --> Frontend : 400 Bad Request { erro }
 else vantagem não encontrada
   VantagemService --> VantagemController : AppError 404 "Vantagem não encontrada"
-  VantagemController --> Frontend : 404 { erro }
+  VantagemController --> Frontend : 404 Not Found { erro }
 else vantagem encontrada
   VantagemService --> VantagemController : vantagem (descrição, foto, custo em moedas)
   VantagemController --> Frontend : 200 OK (vantagem)
