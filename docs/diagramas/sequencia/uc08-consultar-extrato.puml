@@ -15,7 +15,7 @@ P -> Tela : abre "Extrato"
 Tela -> Mw : GET /moedas/extrato (Authorization: Bearer token)
 activate Mw
 alt sem token ou perfil empresa
-  Mw --> Tela : 401 / 403
+  Mw --> Tela : 401 Unauthorized / 403 Forbidden { erro }
 else
   Mw -> Ctrl : req.usuario = { id, perfil }
   deactivate Mw
@@ -37,7 +37,7 @@ else
   Serv -> Serv : ordena da mais recente para a mais antiga
   Serv --> Ctrl : { saldo, transacoes }
   deactivate Serv
-  Ctrl --> Tela : 200 { saldo, transacoes }
+  Ctrl --> Tela : 200 OK { saldo, transacoes }
   deactivate Ctrl
 end
 Tela --> P : saldo atual e lista de movimentações (ou "nenhuma movimentação")

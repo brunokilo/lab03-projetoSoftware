@@ -22,9 +22,9 @@ Tela -> Tela : valida campos obrigatórios e custo inteiro > 0
 Tela -> Mw : POST /vantagens { nome, descricao, custoMoedas, foto }\nAuthorization: Bearer token
 activate Mw
 alt corpo acima de 3 MB
-  Mw --> Tela : 413 "A foto deve ter no máximo 2 MB"
+  Mw --> Tela : 413 Payload Too Large { erro: "A foto deve ter no máximo 2 MB" }
 else sem token ou perfil diferente de empresa
-  Mw --> Tela : 401 / 403
+  Mw --> Tela : 401 Unauthorized / 403 Forbidden { erro }
 else
   Mw -> Ctrl : req.usuario = { id, perfil: empresa }
   deactivate Mw
@@ -55,10 +55,10 @@ else
     end
   end
   deactivate Serv
-  Ctrl --> Tela : 201 vantagem ou { erro }
+  Ctrl --> Tela : 201 Created { vantagem }\nou 400 Bad Request / 404 Not Found { erro }
   deactivate Ctrl
 end
 Tela -> Mw : GET /uploads/vantagens/<uuid>.png
-Mw --> Tela : imagem
+Mw --> Tela : 200 OK (imagem PNG)
 Tela --> E : cartão da vantagem "Ativa", já visível no catálogo dos alunos
 @enduml

@@ -40,7 +40,7 @@ else
   end
 end
 deactivate Serv
-Ctrl --> Tela : 201 empresa ou { erro }
+Ctrl --> Tela : 201 Created { empresa }\nou 400 Bad Request / 409 Conflict { erro }
 deactivate Ctrl
 Tela --> E : "Empresa cadastrada! Digite a senha para entrar"\n(e-mail já preenchido no login)
 @enduml
