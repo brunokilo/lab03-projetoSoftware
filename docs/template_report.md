@@ -5,346 +5,514 @@
 - **📘 Disciplina:** Laboratório de Desenvolvimento de Software
 - **🗓 Período:** 4° Período
 - **👨‍🏫 Professor(a):** Prof. Cristiano
-- **👥 Membros do Grupo:** [Bruno Henrique e João Vitor Porto]
+- **👥 Membros do Grupo:** Bruno Henrique e João Vitor Porto
 
 ---
 
 ## 📌 2. Identificação do Projeto
-- **Nome do projeto:** Lab03-LabDevSoft
-- **Integrantes do outro grupo:** Ana Carolina e Marcos Paulo
+- **Nome do projeto:** Lab03-LabDevSoft (Sistema de Moeda Estudantil)
+- **Integrantes do outro grupo:** Ana Carolina Machado e Marcos Paulo da Silva Laine
 - **Link do repositório:** https://github.com/acmachado48/Lab03-LabDevSoft/
 - **Pull requests submetidos pelo seu grupo:**
-  
+
   | 👤 Integrante | 🔧 Refatoração | 🔗 Link do PR |
   |--------------|---------------|----------------|
-  | :octocat: <a href="https://github.com/user1">Aluno 1</a> | Validação e Regras de Negócio | https://github.com/exemplo/projeto/pull/1 |
-  | :octocat: <a href="https://github.com/user2">Aluno 2</a> | Estrutura e Eliminação de Código Duplicado | https://github.com/exemplo/projeto/pull/2 |
-  | :octocat: <a href="https://github.com/user3">Aluno 3</a> | Controladores e Padronização de Endpoints | https://github.com/exemplo/projeto/pull/3 |
-  | :octocat: <a href="https://github.com/user4">Aluno 4</a> | Organização de Pastas e Modularização do Backend | https://github.com/exemplo/projeto/pull/4 |
-
-> [!NOTE]
-> Os links acima são apenas exemplos. Substitua pelos PRs reais do seu grupo.
+  | :octocat: <a href="https://github.com/jvplorencini">João Vitor Porto</a> | Refatoração 1: eliminação da validação duplicada de e-mail e login (Extract Class) | https://github.com/acmachado48/Lab03-LabDevSoft/pull/13 |
+  | :octocat: <a href="https://github.com/jvplorencini">João Vitor Porto</a> | Refatoração 2: serviço único de envio de e-mail, sem desfazer o resgate quando o SMTP falha (Extract Class) | https://github.com/acmachado48/Lab03-LabDevSoft/pull/14 |
+  | :octocat: <a href="https://github.com/brunokilo">Bruno Henrique</a> | Refatoração 3: escape de HTML no front-end contra XSS armazenado (Extract Function) | https://github.com/acmachado48/Lab03-LabDevSoft/pull/15 |
 
 ### 📝 Abrindo o Pull Request: Fluxos de Contribuição via PRs
 
-#### 1. Opção 1 — Usando *Fork* (quando você **não é colaborador**)
+Como não somos colaboradores do repositório do outro grupo, usamos a **Opção 1 (Fork)**:
 
-1. Crie um **fork** (cópia) do repositório do outro grupo na sua conta.
-2. **Clone o seu fork** localmente.
-3. Crie um **branch**, faça as refatorações (commits) e envie (**push**) a branch para o seu fork.
-4. No GitHub, acesse o **seu fork** e inicie o pull request clicando em **"Compare & pull request"**.
-5. O PR deve propor mesclar o **seu branch** para a branch **main** do **repositório original** do outro grupo.
-6. Adicione título/descrição e clique em **"Create pull request"**.
-
-#### 2. Opção 2 — Como Membro/Colaborador (quando você **foi incluído** no repositório)
-
-1. Peça para o outro grupo **adicionar seu usuário GitHub como colaborador**.
-2. **Clone o repositório original** localmente.
-3. Crie um **branch**, faça as refatorações (commits) e envie (**push**) a branch diretamente para o repositório original.
-4. No GitHub, no repositório original, inicie o pull request clicando em **"Compare & pull request"**.
-5. O PR deve propor mesclar o **seu branch** para a branch **main** do **mesmo repositório**.
-6. Adicione título/descrição e clique em **"Create pull request"**.
+1. Criamos um **fork** do repositório `acmachado48/Lab03-LabDevSoft` na nossa conta.
+2. Clonamos o fork localmente.
+3. Criamos um **branch por refatoração** (por exemplo, `refactor/validacao-credenciais`, `refactor/envio-email` e `refactor/escape-html`), fizemos os commits e enviamos os branches para o fork.
+4. No GitHub, abrimos cada pull request a partir do fork com **"Compare & pull request"**, propondo mesclar o nosso branch na `main` do repositório original.
+5. Cada PR tem título no padrão Conventional Commits e uma descrição com o problema, a mudança e o motivo.
 
 > [!IMPORTANT]
-> Cada integrante do grupo é responsável por enviar seu próprio pull request, contendo a refatoração que realizou.
+> Cada integrante enviou o próprio pull request, com a refatoração que realizou.
 
 ---
 
 ## 🧱 3. Arquitetura e Tecnologias Utilizadas
 
-O projeto utiliza uma arquitetura dividida entre backend e frontend, promovendo modularidade, separação de responsabilidades e facilidade de manutenção.
+O projeto separa back-end e front-end. O back-end é uma **API REST em Spring Boot**. O front-end é um conjunto de **páginas HTML com JavaScript puro**, servidas pelo próprio Spring Boot (pasta `static`) e também publicadas na Vercel.
 
 ### 🏗️ Backend — Spring Boot
-O backend foi desenvolvido utilizando **Spring Boot**, seguindo um padrão próximo ao **MVC**, com camadas bem definidas:
+O back-end usa **Spring Boot 4.1.1 com Java 21** e segue uma **arquitetura em camadas próxima do MVC**:
 
-- **Controllers:** recebem requisições HTTP e encaminham para a lógica apropriada.  
-- **Services:** concentram as regras de negócio e interações entre camadas.  
-- **Repositories:** utilizam Spring Data JPA para acesso aos dados e persistência.  
-- **Entities/Models:** representam as estruturas de dados do domínio.
+- **Controllers** (`controller/`): recebem as requisições HTTP, validam o corpo com `@Valid` e devolvem **DTOs** (`dto/`, implementados como `record`). Nenhum controller acessa o banco diretamente.
+- **Services** (`service/`): concentram as regras de negócio, como saldo, envio de moedas, resgate, geração de cupom e QR Code, e-mails e tokens.
+- **Repositories** (`repository/`): interfaces `JpaRepository`, com consultas derivadas do nome do método (por exemplo, `existsByCpf` e `findByAlunoIdOrderByDataResgateDesc`).
+- **Entities/Models** (`model/`): entidades JPA. `Usuario` é abstrata e mapeada com `@Inheritance(strategy = JOINED)`, com as subclasses `Aluno`, `Professor` e `EmpresaParceira`.
+- **Exception** (`exception/`): `GlobalExceptionHandler` (`@RestControllerAdvice`) traduz as exceções em um `ErrorResponse` padronizado.
+- **Config** (`config/`): `SecurityConfig` (JWT HS256, CORS e regras por papel) e `AcessoUsuario` (regras do `@PreAuthorize`, como `ehOProprio`).
 
 Tecnologias empregadas:
-- Spring Boot  
-- Spring Data JPA  
-- H2/PostgreSQL (dependendo do ambiente)  
-- Spring Web
+- Spring Boot 4.1.1 (Web MVC, Data JPA, Validation, Mail, Thymeleaf)
+- Spring Security com OAuth2 Resource Server (JWT) e BCrypt
+- Spring Data JPA / Hibernate
+- H2 em arquivo (desenvolvimento) e PostgreSQL (produção, perfil `prod`)
+- ZXing 3.5.3 para gerar o QR Code do cupom
+- Maven Wrapper e Docker (build *multi-stage*)
+- Render (API e PostgreSQL, via `render.yaml`) e Vercel (front-end estático, via `vercel.json`)
 
 ### 🎨 Views com Thymeleaf
-A camada de apresentação do backend utiliza **Thymeleaf** para renderizar páginas HTML dinâmicas.  
-Isso permite:
-- Geração server-side de páginas,  
-- Integração direta com modelos Java,  
-- Reutilização de fragments e templates,  
-- Validações e mensagens integradas com Spring.
+O projeto **não usa Thymeleaf para renderizar as telas**. O Thymeleaf aparece apenas nos **templates de e-mail** (`resources/templates/email`): confirmação de envio ao professor, aviso de recebimento ao aluno e cupom de resgate para o aluno e para a empresa. Esse uso é adequado, porque separa o HTML do e-mail do código Java e permite embutir o QR Code no corpo da mensagem (`cid:qrcode-cupom`).
 
-### 🌐 Frontend — Next.js
-O projeto pode complementar o backend com um frontend moderno baseado em **Next.js**, utilizado para criar interfaces reativas e componentes reutilizáveis.
-
-Principais características:
-- Renderização híbrida (**SSR** e **SSG**) para melhorar SEO e performance.  
-- Componentização com React.  
-- Roteamento otimizado.  
-- Estilização modular (CSS Modules, Tailwind, etc., se utilizado).  
-- Comunicação com o backend via APIs REST.
+### 🌐 Frontend — HTML, CSS e JavaScript (sem Next.js)
+O projeto **não usa Next.js nem outro framework**. O front-end fica em `Codigo/src/main/resources/static` e tem:
+- uma página por perfil (`aluno.html`, `professor.html`, `empresa.html`, `admin.html`), além do login e dos cadastros;
+- um script por página em `static/js`, com `config.js` (URL da API conforme o ambiente) e `auth.js` (token JWT no `localStorage` e redirecionamento em caso de 401);
+- comunicação com a API por `fetch`, montando o HTML com *template strings* e `innerHTML`.
 
 ### 🔄 Integração entre Camadas
-- O **backend expõe endpoints REST** que podem ser consumidos pelo Next.js.  
-- Alternativamente, parte das páginas podem ser servidas diretamente via Thymeleaf.  
-- Essa dualidade permite ao projeto combinar **renderização server-side clássica** (Thymeleaf) e **componentização moderna** (Next.js).
-
-> [!TIP]
-> Destaque se o uso combinado de Thymeleaf e Next.js trouxe benefícios (flexibilidade, compatibilidade) ou dificuldades (duplicidade de camadas de view, esforço maior de manutenção).
+- O back-end expõe endpoints REST em `/api/**`, consumidos pelo JavaScript das páginas.
+- Quando a página é servida pelo próprio Spring Boot (localhost ou Render), as chamadas usam a mesma origem (`/api`). Quando é servida pela Vercel, `config.js` aponta para a URL do Render.
+- Como não há duas camadas de view concorrentes (Thymeleaf só gera e-mails), **não existe duplicidade de telas**. A desvantagem da abordagem sem framework é que cada página repete a montagem de HTML por string, o que favorece duplicação e abre espaço para XSS (ver seção 6.3).
 
 ---
 
 ## 🗂️ 4. Organização do GitHub e Fluxo de Trabalho Colaborativo
 
-Avalie as práticas de Engenharia de Software Colaborativa do projeto, focando na clareza, padronização e rastreabilidade.
-
 ### 4.1. Estrutura do Repositório e Documentação
-* **Estrutura de Pastas:** A organização dos diretórios (`src`, `config`, `frontend`, etc.) segue as convenções padrão do Spring Boot/Next.js? A separação de Backend e Frontend é clara e lógica?
-* **Documentação Essencial:** O arquivo `README.md` é completo e útil? Verifique se ele contém:
-    * **Descrição** do projeto e suas funcionalidades.
-    * **Requisitos** de ambiente (Java, Node, versões específicas, etc.).
-    * **Instruções claras de inicialização** (incluindo banco de dados e comandos de *build*).
+* **Estrutura de Pastas:** A organização é clara. `Codigo/` contém a aplicação Spring Boot, com a estrutura padrão do Maven (`src/main/java`, `src/main/resources` e `src/test/java`) e pacotes por camada (`controller`, `service`, `repository`, `model`, `dto`, `exception` e `config`). `Docs/` reúne os diagramas PlantUML, as histórias de usuário e o registro de contribuição por sprint. Como o front-end fica dentro de `resources/static`, back-end e front-end estão no mesmo módulo. Isso simplifica o deploy, mas deixa a separação menos evidente.
+  * **Ponto de atenção:** os arquivos do banco H2 (`data/moeda.mv.db` e `data/moeda.trace.db`) estão versionados na raiz. O `.gitignore` de `Codigo/` ignora `data/` apenas dentro de `Codigo/`, então o banco gerado ao executar a aplicação a partir da raiz entrou no repositório.
+* **Documentação Essencial:** O `README.md` é completo e segue o template da disciplina:
+    * **Descrição:** explica o problema, os perfis e as funcionalidades.
+    * **Requisitos:** informa Java 21 e explica que o Maven Wrapper dispensa instalar Maven, Node.js e SGBD.
+    * **Inicialização:** traz comandos de build e execução (`./mvnw spring-boot:run` e Docker), a lista de variáveis de ambiente, a configuração do H2 e do PostgreSQL, o passo a passo de deploy no Render e na Vercel, os endpoints e os usuários de teste.
+    * **Lacunas:** a seção de demonstração ainda tem placeholders (`_[print]_`), e o README afirma que os professores recebem 1.000 moedas por semestre, mas o crédito semestral não está implementado (ver seção 6.1).
 
 ### 4.2. Gerenciamento de Tarefas (Issues)
-* **Uso de Issues:** O grupo utilizou o sistema de Issues para:
-    * Rastrear bugs, funcionalidades e tarefas?
-    * Gerenciar o backlog e priorizar o trabalho (com *labels* ou *milestones*)?
-    * A descrição das Issues é suficientemente detalhada para guiar o desenvolvimento?
+* **Uso de Issues:** O repositório **não tem nenhuma issue**, aberta ou fechada.
+    * Bugs, funcionalidades e tarefas não foram rastreados no GitHub. O planejamento aparece apenas nos arquivos de `Docs/Contribuição`, por integrante e sprint.
+    * Não há *labels*, *milestones* nem *project board*, então o backlog e as prioridades não são visíveis no repositório.
+    * Como não há issues, os PRs e os commits também não podem ser vinculados a elas (`Closes #n`).
 
 ### 4.3. Fluxo de Trabalho (Pull Requests e Branches)
-* **Branches:** O fluxo de *branching* é claro (e.g., usa *main/master*, *develop* e *feature branches*)?
-* **Pull Requests (PRs):** Qual a qualidade e o uso dos Pull Requests?
-    * Possuem **descrições** detalhadas e explicam o propósito das mudanças?
-    * Estão **vinculados** às Issues correspondentes?
-    * Foram usados para **Revisão de Código (Code Review)** antes do *merge*?
+* **Branches:** Há uso de *feature branches*, com bons nomes nas últimas entregas (`fix/email-nao-bloqueia-envio-moedas`, `fix/url-backend-render` e `release3-diagramas-implantacao`). Nas primeiras sprints, porém, os branches têm o nome dos integrantes (`carol`, `carol-`, `Carol,`, `marcos` e `projeto4/marcos`), o que não descreve a mudança. Não há branch `develop`, e os branches já mesclados não foram apagados.
+* **Pull Requests (PRs):** Foram abertos 12 PRs, todos mesclados.
+    * **Descrições:** apenas 3 PRs (#8, #9 e #10) têm descrição. Os demais têm corpo vazio, e vários têm títulos genéricos como "Carol" (#1, #2, #3 e #5) ou "smtp" (#12).
+    * **Vínculo com Issues:** nenhum PR está vinculado a issues, porque elas não existem.
+    * **Code Review:** nenhum PR recebeu revisão. Todos foram abertos e mesclados pela mesma conta (`acmachado48`), sem aprovação do outro integrante. Parte do trabalho também foi integrada direto na `main` por merge local (por exemplo, `Merge branch 'marcos' into main`).
 
 ### 4.4. Padrões de Commits e Versionamento
-* **Padrão de Commits:** Existe um padrão de mensagens de commit (e.g., usando prefixos como `feat:`, `fix:`, `refactor:`)?
-    > **Sugestão:** Se não houver, mencione que a adoção de [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) melhoraria drasticamente a rastreabilidade e a geração automática de *changelogs*.
-* **Versionamento (Releases/Tags):** O projeto utiliza **Tags** ou **Releases** para marcar versões estáveis ou marcos importantes (e.g., `v1.0.0`)?
+* **Padrão de Commits:** Há uso parcial de **Conventional Commits**. Dos 91 commits, a maioria usa `feat:`, `docs:` ou `fix:`, mas há inconsistências: `Docs:` com maiúscula (8 commits), `fiz:` no lugar de `fix:`, e mensagens sem prefixo, como `smtp`, `relatorio`, `exceptions` e `Adiciona ...`. Há ainda autores com identidades diferentes para a mesma pessoa (`acmachado5`, `acmachado48`, `Ana Carolina` e `Ana Machado`), o que prejudica a rastreabilidade.
+    > **Sugestão:** adotar [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/) de forma consistente, validado por um *hook* (por exemplo, commitlint), melhoraria a rastreabilidade e permitiria gerar *changelogs* automaticamente.
+* **Versionamento (Releases/Tags):** O projeto **não tem tags nem releases**, embora o README mencione três releases. O `pom.xml` continua em `0.0.1-SNAPSHOT`. Marcar cada entrega com uma tag (`v1.0.0`, `v2.0.0` e `v3.0.0`) facilitaria voltar a uma versão avaliada.
 
 ---
 
 ## 🖥️ 5. Dificuldade para Configuração do Ambiente
 
-Descreva aqui como foi a experiência do grupo ao configurar e executar o projeto com Spring Boot.
-
 ### 5.1. Requisitos de Linguagem e Ferramentas de Build
-* **Disponibilidade do vercel:** A escolha do uso do vercel isolou o frontend da aplicação. Esse isolamento do front nos tirou o acesso do código onde poderiamos consertar algumas inconsistencias visuais no login.
+* **Java e build:** O projeto exige **JDK 21** (Spring Boot 4.1.1). Como usa o **Maven Wrapper** (`./mvnw`, já com permissão de execução no Git), não é preciso instalar o Maven. A primeira execução baixa todas as dependências, o que leva alguns minutos.
+* **Disponibilidade na Vercel:** A Vercel publica só os arquivos estáticos (`Codigo/src/main/resources/static`). O código do front-end está no repositório, mas a versão publicada depende do back-end no Render, e o endereço da API está fixo em `config.js` (`BACKEND_RENDER`). Para testar correções visuais, como as inconsistências que encontramos na tela de login, foi mais simples rodar o sistema localmente com `./mvnw spring-boot:run`, porque o próprio Spring Boot serve as páginas em `http://localhost:8080`.
+* **Render no plano gratuito:** a API "dorme" após 15 minutos sem acesso, e a primeira requisição pode levar cerca de 1 minuto. Durante esse tempo, o login pela Vercel parece não responder.
 
 ### 5.2. Configuração de Persistência e Variáveis de Ambiente
-
+* **Banco local:** o H2 roda em arquivo (`jdbc:h2:file:./data/moeda`) e não precisa de instalação. O caminho é **relativo ao diretório de execução**: rodando a partir de `Codigo/`, o banco fica em `Codigo/data`; rodando a partir da raiz, fica em `data/`. Isso explica o banco versionado na raiz e pode gerar a impressão de que os dados "sumiram" ao trocar de pasta.
+* **Dados iniciais:** o `data.sql` cria instituições, professores, um aluno e o administrador (senha `123456`), e cada `INSERT` só roda se o registro ainda não existir.
+* **Produção:** o perfil `prod` lê `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD`, preenchidas pelo `render.yaml`.
+* **E-mail:** `SMTP_USERNAME` e `SMTP_PASSWORD` precisam ser definidas para o envio funcionar. No `application.properties`, porém, essas variáveis têm como **valor padrão uma conta e uma senha de app reais do Gmail** (linhas 28 e 29), o que é um problema de segurança (ver seção 6.3).
+* **JWT:** `JWT_SECRET` tem um valor padrão de desenvolvimento. No Render, ele é gerado automaticamente.
 
 ### 5.3. Aspectos a Analisar e Soluções Aplicadas
+Passos para executar o projeto localmente:
 
+1. Instalar o **JDK 21** e conferir com `java -version`.
+2. Clonar o repositório e entrar em `Codigo/`:
+   ```bash
+   git clone https://github.com/acmachado48/Lab03-LabDevSoft.git
+   cd Lab03-LabDevSoft/Codigo
+   ```
+3. **Executar sempre a partir de `Codigo/`**, para que o H2 use `Codigo/data` e não o banco versionado na raiz.
+4. (Opcional) Definir `SMTP_USERNAME` e `SMTP_PASSWORD` com uma conta própria para testar os e-mails. Sem isso, a aplicação tenta usar a conta que está no código.
+5. Subir a aplicação e acessar `http://localhost:8080`:
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+6. Entrar com os usuários de teste do README (`carlos.silva`, `joao.aluno` ou `admin`, senha `123456`).
+7. Rodar os testes com `./mvnw test`.
 
-> [!WARNING]
-> Caso o grupo tenha enfrentado erros por falta de documentação, versões inconsistentes ou dependências quebradas, **descreva detalhadamente cada passo necessário para a execução**, incluindo como corrigiram os problemas.
+Problemas encontrados e soluções:
+- **Resgate falha quando o SMTP não responde:** o envio de moedas foi corrigido no PR #10 (e-mail em `@Async` e falha apenas registrada no log), mas o **resgate continua enviando os e-mails de forma síncrona dentro da transação** (`ResgateService.java`, linhas 58 e 59). Sem SMTP disponível, como no plano gratuito do Render, o resgate devolve 500 e é desfeito. A **Refatoração 2** trata esse caso.
+- **Front-end publicado aponta para uma URL fixa:** para usar outro back-end, é preciso editar `BACKEND_RENDER` em `config.js`.
 
 ---
 
 ## 🔎 6. Análise de Qualidade do Código e Testes
 
 ### 6.1. Design e Princípios SOLID
-* **Coesão e Acoplamento:** O projeto é bem separado e segue uma arquitetura limpa, as classes são coesas e não possuem forte acoplamento
-* **Princípios SOLID Violados (Se aplicável):** Nenhum principio SOLID é violado.
-* **Code Smells:** Identifique a presença de **Long Method** (métodos com muitas linhas) ou **Duplicated Code** fora das áreas que vocês refatoraram.
-    * **Evidência/Exemplo:** _(Cite o arquivo e a linha onde um problema foi encontrado)_
+* **Coesão e Acoplamento:** De modo geral, o projeto é bem separado. Os controllers são finos e só delegam aos services. As dependências são injetadas pelo construtor e declaradas como `final`. Os DTOs são `record`s com Bean Validation, e as regras de acesso ficam centralizadas em `AcessoUsuario`. O acoplamento entre camadas é baixo, e as classes de domínio são coesas.
+* **Princípios SOLID Violados:** Não há violações graves, mas há pontos de atenção:
+    * **SRP (Responsabilidade Única):** `TransacaoService.enviarMoedas` e `ResgateService.resgatar` buscam entidades, validam o saldo, alteram os saldos, persistem e disparam e-mails no mesmo método. O envio de e-mail, que é uma responsabilidade de notificação, fica acoplado à transação de negócio. No resgate, isso causa o bug descrito na seção 5.3.
+    * **OCP (Aberto/Fechado):** `AuthService.autenticar` (linhas 37 a 43) usa um `switch` sobre o tipo do usuário para definir nome e papel. Cada novo perfil exige alterar esse método. Além disso, o papel de administrador é decidido pelo login literal `"admin"` (linha 41), em vez de um atributo do usuário.
+* **Code Smells:**
+    * **Duplicated Code:**
+        * A validação de e-mail e login únicos se repete em `AlunoService.validarUnicidade` (linhas 69 a 79) e em `EmpresaParceiraService.validarUnicidadeParaCriacao` (linhas 91 a 101), com as mesmas mensagens. Tratado na **Refatoração 1**.
+        * O método privado `enviar` se repete, com pequenas diferenças, em `EmailResgateService` (linhas 68 a 83) e `EmailTransacaoService` (linhas 68 a 82). Só o segundo trata falhas. Tratado na **Refatoração 2**.
+        * `@CrossOrigin(origins = "*")` se repete nos 8 controllers, embora o CORS já esteja configurado globalmente em `SecurityConfig.corsConfigurationSource`.
+    * **Funcionalidade documentada e não implementada:** o README e o diagrama `Sequencia_05_Credito_Semestral.puml` descrevem um crédito de 1.000 moedas por semestre, mas não existe nenhum `@Scheduled` nem método `creditarSemestre` no código. O professor só tem as 1.000 moedas iniciais (`Professor.java`, linha 24: `saldoMoedas = 1000`).
+    * **Regra de negócio ausente:** o professor pode enviar moedas a qualquer aluno, inclusive de outra instituição. O próprio `professor.js` (linha 43) registra o comentário "Idealmente, filtra-se apenas alunos da mesma instituição do professor".
+    * **Concorrência:** os saldos são lidos, comparados e gravados sem bloqueio nem `@Version` (`TransacaoService.java`, linhas 40 a 45, e `ResgateService.java`, linhas 44 a 48). Duas requisições simultâneas podem gastar o mesmo saldo.
 
 ### 6.2. Testabilidade e Cobertura
-* **Presença de Testes:** O projeto possui testes (Unitários, Integração, End-to-End)
-* **Cobertura (Estimada/Medida):** Qual é a cobertura de código (Se houver ferramenta para medir, cite o percentual)?
-    * **Qualidade dos Testes:** Os testes focam na lógica de negócio (camada Service) ou apenas na integração do sistema (testando o Controller e persistência)?
-    * **Mocking:** O uso de *mocks* e *stubs* é adequado para isolar as dependências e testar unidades de código?
-    * **Evidência/Exemplo:** _(Cite o diretório de testes (`src/test`) e mencione a ausência ou presença de testes para uma funcionalidade crítica)_
+* **Presença de Testes:** Há **3 classes de teste** em `Codigo/src/test/java`, todas executadas com `./mvnw test`:
+    * `MoedaApplicationTests`: teste de fumaça que só verifica se o contexto Spring sobe;
+    * `QrCodeServiceTests`: teste unitário que gera o QR Code e o lê de volta com o leitor do ZXing;
+    * `EmailResgateServiceTests`: teste unitário que monta os e-mails de resgate e confere o código do cupom e a imagem embutida.
+* **Cobertura (Estimada):** O projeto não tem ferramenta de cobertura (não há JaCoCo no `pom.xml`). Pela leitura do código, a cobertura de linhas é **baixa, estimada abaixo de 15%**: apenas 2 dos 13 services têm testes, e nenhum controller, regra de acesso ou repositório é testado.
+    * **Qualidade dos Testes:** os testes existentes são bons e focam em serviços. O do QR Code valida o resultado de ponta a ponta, decodificando a imagem. Porém, **a lógica de negócio crítica não é testada**: saldo insuficiente, débito e crédito em `TransacaoService`, resgate em `ResgateService`, login em `AuthService` e as regras de `AcessoUsuario` (por exemplo, um aluno tentando ler o extrato de outro).
+    * **Mocking:** em vez de Mockito, os testes usam um *fake* escrito à mão (`MailSenderFalso`, que guarda as mensagens em vez de enviá-las). A técnica é adequada para isolar o SMTP. Para os services com repositórios, seria necessário usar Mockito ou `@DataJpaTest`, que já está disponível pela dependência `spring-boot-starter-data-jpa-test`.
+    * **Evidência/Exemplo:** não existe `TransacaoServiceTests` nem `ResgateServiceTests`. Por isso, o bug do resgate com SMTP indisponível (seção 5.3) e a ausência do crédito semestral não foram detectados por testes.
 
 ### 6.3. Segurança e Tratamento de Erros (OWASP Top 10)
-Avalie o projeto com base em vulnerabilidades comuns, como as citadas no OWASP Top 10. 
 
-* **Validação de Entrada (Input Validation):** Existem validações rigorosas em todos os dados recebidos (DTOs)? Há sanitização de *input* para prevenir **Injeção de SQL/Scripting (XSS)**?
-* **Tratamento de Credenciais:** O tratamento de senhas é seguro (uso de `BCrypt` ou algoritmo forte)? As credenciais de acesso ao banco estão expostas no código ou em *logs*?
-* **Tratamento de Exceções:** O tratamento de exceções é adequado? A aplicação retorna mensagens de erro genéricas (status 500) ou expõe detalhes do erro e da arquitetura (vazamento de informações)?
-    * **Evidência/Exemplo:** _(Cite um ponto fraco, Ex: "O campo de busca não tem sanitização, potencial XSS" ou "As senhas não estão criptografadas")_
+* **Validação de Entrada (Input Validation):**
+    * **Back-end:** os DTOs usam Bean Validation (`@NotBlank`, `@Email`, `@Pattern` para CPF e CNPJ, `@Positive` para valor e custo), e os controllers aplicam `@Valid`. O acesso a dados é feito pelo JPA com parâmetros, então **não há risco aparente de SQL Injection**.
+    * **Front-end, XSS armazenado (A03 – Injection):** os scripts montam HTML com `innerHTML` e *template strings* **sem escapar os dados**. Exemplos: `professor.js`, linha 44 (`${aluno.nome}`), e `aluno.js`, linhas 53 a 58 (`${v.descricao}` e `${v.nomeEmpresa}`). Como o cadastro de aluno e o de empresa são públicos, qualquer pessoa pode cadastrar um nome com `<img src=x onerror=...>`, e o código é executado no navegador do professor ou do aluno. Como o token JWT fica no `localStorage`, esse script consegue roubá-lo. Tratado na **Refatoração 3**.
+* **Tratamento de Credenciais:**
+    * **Pontos positivos:** as senhas são armazenadas com **BCrypt** (`SecurityConfig.passwordEncoder`), o JWT é assinado com HS256 e exige chave de pelo menos 32 bytes, e as regras de autorização impedem que um usuário acesse dados de outro trocando o id (`@PreAuthorize("@acesso.ehOProprio(...)")`).
+    * **Credencial exposta (A02/A05):** o `application.properties` (linhas 28 e 29) tem como valor padrão de `SMTP_USERNAME` e `SMTP_PASSWORD` **uma conta e uma senha de app reais do Gmail**, publicadas no repositório público. Qualquer pessoa pode usar essa conta para enviar e-mails. A senha de app precisa ser **revogada no Google** e removida do código e do histórico.
+    * **Configuração permissiva:** o CORS aceita qualquer origem (`setAllowedOriginPatterns(List.of("*"))`, linha 114 do `SecurityConfig`), e o console do H2 é liberado sem autenticação (linha 59). O console é desligado no perfil `prod`, mas a liberação continua na cadeia de segurança.
+    * **Login sem proteção contra força bruta:** não há limite de tentativas no `POST /api/auth/login`.
+* **Tratamento de Exceções:** O `GlobalExceptionHandler` é bem feito: devolve um `ErrorResponse` padronizado e, no caso genérico (linha 66), registra o erro no log e responde com uma mensagem genérica, **sem expor *stack trace* nem detalhes da arquitetura**. Há dois ajustes possíveis:
+    * `BusinessException` sempre vira **409 Conflict**, inclusive para "saldo insuficiente", que seria mais bem representado por 400 ou 422.
+    * Um JSON malformado (`HttpMessageNotReadableException`) cai no handler genérico e devolve **500** em vez de **400**.
+    * **Evidência/Exemplo:** "O nome do aluno é inserido com `innerHTML` em `professor.js:44` sem escape, o que gera XSS armazenado" e "A senha de app do Gmail está no `application.properties`, linha 29, em um repositório público".
 
 ---
 
 ## 🚀 7. Sugestões de Melhorias
 
-Liste **entre 5 e 7 sugestões claras e prioritárias** para os autores do projeto, baseadas nas análises acima (Seções 3, 4, 5 e 6).
-
-1. **Melhoria da Documentação:** Criar um arquivo `CONTRIBUTING.md`, adicionar instruções completas de configuração do ambiente (Java, Maven, variáveis de ambiente e scripts de inicialização) e incluir uma seção de troubleshooting no `README.md`.
-2. **Padronização do Código:** Adotar **Conventional Commits**, habilitar ferramentas como **Spotless**, **Checkstyle** ou **SonarLint** para manter consistência e detectar code smells automaticamente.
-3. **Testes Automatizados:** Implementar testes unitários na camada de **Service** e testes de integração com **Spring Boot Test**, buscando ao menos **80% de cobertura** nas funcionalidades principais.
-4. **Melhorias de Segurança:** Utilizar **Spring Validation** para validação de DTOs, adicionar tratamento centralizado de erros com `@ControllerAdvice`, remover informações sensíveis de logs e revisar dependências vulneráveis usando `mvn dependency-check`.
-5. **Organização do Repositório:** Padronizar a estrutura de pastas, adicionar templates de Pull Request e Issues, além de configurar Branch Protection para `main`.
-6. **Performance e Otimização:** Analisar pontos de gargalo no carregamento de dados, reduzir consultas redundantes, aplicar cache quando adequado e revisar métodos que fazem processamento excessivo no backend.
-7. **Automação e CI/CD:** Criar uma pipeline no **GitHub Actions** para rodar testes, verificar estilo, validar segurança das dependências e realizar build automático a cada PR.
+1. **Revogar e remover a credencial do Gmail (prioridade máxima):** revogar a senha de app exposta, remover os valores padrão de `SMTP_USERNAME` e `SMTP_PASSWORD` do `application.properties`, limpar o histórico (por exemplo, com `git filter-repo`) e ativar o *secret scanning* do GitHub.
+2. **Corrigir o XSS e a falha do resgate:** escapar todo dado dinâmico antes de usar `innerHTML` (ou usar `textContent`) e tratar a falha de e-mail no resgate como já é feito no envio de moedas (Refatorações 2 e 3). Também vale restringir o CORS à URL da Vercel e remover os `@CrossOrigin("*")` dos controllers.
+3. **Implementar as regras de negócio que faltam:** o crédito semestral de 1.000 moedas (`@Scheduled` com controle do semestre já creditado), a restrição de envio a alunos da mesma instituição do professor e o bloqueio otimista (`@Version`) ou pessimista nos saldos, para evitar gasto duplo em requisições simultâneas.
+4. **Testes automatizados:** criar testes unitários para `TransacaoService`, `ResgateService`, `AuthService` e `AcessoUsuario` (com Mockito) e testes de integração com `@SpringBootTest` e `MockMvc` para as regras de autorização. Adicionar o **JaCoCo** e buscar ao menos 70% a 80% de cobertura nos services.
+5. **Fluxo de trabalho no GitHub:** usar **Issues** com *labels* e *milestones* por release, vincular os PRs às issues (`Closes #n`), exigir revisão do outro integrante antes do merge (*branch protection* na `main`) e adicionar templates de PR e de issue.
+6. **Padronização e versionamento:** aplicar Conventional Commits de forma consistente (validado por commitlint), unificar a identidade de autor no Git (`user.name` e `user.email`), criar tags e releases para cada entrega e remover do repositório o banco H2 (`data/`), ajustando o `.gitignore` da raiz.
+7. **Automação e CI/CD:** criar uma pipeline no **GitHub Actions** que rode `./mvnw verify` e o relatório do JaCoCo a cada PR e verifique dependências vulneráveis (Dependabot ou OWASP Dependency-Check) antes do deploy automático no Render.
 
 ---
 
 ## 🔧 8. Refatorações Propostas (3 partes do código)
 
-Cada refatoração deve conter:
-1. **Arquivo e localização**  
-2. **Código antes**  
-3. **Código depois**  
-4. **Tipo de refatoração aplicada**  
-5. **Justificativa técnica**  
-6. **Link do Pull Request**
-
 ---
 
-### 1️⃣ Refatoração 1 – Extração de Método (Extract Method)
+### 1️⃣ Refatoração 1 – Extração de Classe para a validação de credenciais (Extract Class)
 
-**Arquivo:** `src/main/java/com/example/service/UserService.java`  
-**Pull Request:** https://github.com/exemplo/projeto/pull/1  
+**Arquivos:** `Codigo/src/main/java/br/edu/pucminas/moeda/service/AlunoService.java` (linhas 69 a 79) e `Codigo/src/main/java/br/edu/pucminas/moeda/service/EmpresaParceiraService.java` (linhas 91 a 113)
+**Pull Request:** https://github.com/acmachado48/Lab03-LabDevSoft/pull/13
 
 #### 🔴 Antes
 ```java
-public User createUser(UserDTO dto) {
-    if (dto.getEmail() == null || !dto.getEmail().contains("@")) {
-        throw new IllegalArgumentException("Email inválido");
+// AlunoService.java
+private void validarUnicidade(String cpf, String email, String login) {
+    if (repository.existsByCpf(cpf)) {
+        throw new BusinessException("Ja existe um aluno cadastrado com este CPF");
     }
-    if (dto.getPassword() == null || dto.getPassword().length() < 8) {
-        throw new IllegalArgumentException("Senha fraca");
+    if (usuarioRepository.existsByEmail(email)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este e-mail");
     }
+    if (usuarioRepository.existsByLogin(login)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este login");
+    }
+}
 
-    User user = new User(dto.getEmail(), dto.getPassword());
-    return userRepository.save(user);
+// EmpresaParceiraService.java
+private void validarUnicidadeParaCriacao(String cnpj, String email, String login) {
+    if (empresaRepository.existsByCnpj(cnpj)) {
+        throw new BusinessException("Ja existe uma empresa cadastrada com este CNPJ");
+    }
+    if (usuarioRepository.existsByEmail(email)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este e-mail");
+    }
+    if (usuarioRepository.existsByLogin(login)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este login");
+    }
+}
+
+private void validarUnicidadeParaAtualizacao(Long id, String cnpj, String email, String login) {
+    if (empresaRepository.existsByCnpjAndIdNot(cnpj, id)) {
+        throw new BusinessException("Ja existe uma empresa cadastrada com este CNPJ");
+    }
+    if (usuarioRepository.existsByEmailAndIdNot(email, id)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este e-mail");
+    }
+    if (usuarioRepository.existsByLoginAndIdNot(login, id)) {
+        throw new BusinessException("Ja existe um usuario cadastrado com este login");
+    }
 }
 ```
 
 #### 🟢 Depois
 ```java
-private void validateUserDTO(UserDTO dto) {
-    if (dto.getEmail() == null || !dto.getEmail().contains("@")) {
-        throw new IllegalArgumentException("Email inválido");
+// Nova classe: service/ValidadorCredenciais.java
+@Component
+public class ValidadorCredenciais {
+
+    private final UsuarioRepository usuarioRepository;
+
+    public ValidadorCredenciais(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
     }
-    if (dto.getPassword() == null || dto.getPassword().length() < 8) {
-        throw new IllegalArgumentException("Senha fraca");
+
+    /** Novo usuário: e-mail e login precisam estar livres em todo o sistema. */
+    public void validarDisponiveis(String email, String login) {
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new BusinessException("Ja existe um usuario cadastrado com este e-mail");
+        }
+        if (usuarioRepository.existsByLogin(login)) {
+            throw new BusinessException("Ja existe um usuario cadastrado com este login");
+        }
+    }
+
+    /** Edição: ignora o próprio usuário que está sendo alterado. */
+    public void validarDisponiveis(String email, String login, Long idAtual) {
+        if (usuarioRepository.existsByEmailAndIdNot(email, idAtual)) {
+            throw new BusinessException("Ja existe um usuario cadastrado com este e-mail");
+        }
+        if (usuarioRepository.existsByLoginAndIdNot(login, idAtual)) {
+            throw new BusinessException("Ja existe um usuario cadastrado com este login");
+        }
     }
 }
 
-public User createUser(UserDTO dto) {
-    validateUserDTO(dto);
-    User user = new User(dto.getEmail(), dto.getPassword());
-    return userRepository.save(user);
+// AlunoService.java (UsuarioRepository deixa de ser dependência)
+private void validarUnicidade(String cpf, String email, String login) {
+    if (repository.existsByCpf(cpf)) {
+        throw new BusinessException("Ja existe um aluno cadastrado com este CPF");
+    }
+    validadorCredenciais.validarDisponiveis(email, login);
+}
+
+// EmpresaParceiraService.java (UsuarioRepository deixa de ser dependência)
+private void validarUnicidadeParaCriacao(String cnpj, String email, String login) {
+    if (empresaRepository.existsByCnpj(cnpj)) {
+        throw new BusinessException("Ja existe uma empresa cadastrada com este CNPJ");
+    }
+    validadorCredenciais.validarDisponiveis(email, login);
+}
+
+private void validarUnicidadeParaAtualizacao(Long id, String cnpj, String email, String login) {
+    if (empresaRepository.existsByCnpjAndIdNot(cnpj, id)) {
+        throw new BusinessException("Ja existe uma empresa cadastrada com este CNPJ");
+    }
+    validadorCredenciais.validarDisponiveis(email, login, id);
 }
 ```
 
 #### ✔ Tipo de refatoração aplicada
-- **Extract Method**  
+- **Extract Class** (com **Replace Duplicated Code with Method Call**)
 
 #### 📝 Justificativa
-Melhora a clareza, responsabilidade única e testabilidade.
+E-mail e login são únicos em **todos** os tipos de usuário (estão na tabela `usuario`, por causa da herança `JOINED`). Essa regra pertence ao usuário, não ao aluno nem à empresa, mas estava copiada em três métodos com as mesmas mensagens. Com a extração, a regra fica em um só lugar: um novo perfil ou uma mudança de mensagem exige alterar uma classe só, e a classe pode ser testada isoladamente. Os services de aluno e empresa ficam apenas com as regras próprias (CPF e CNPJ) e deixam de depender de `UsuarioRepository`.
 
 ---
 
-### 2️⃣ Refatoração 2 – Remoção de Código Duplicado
+### 2️⃣ Refatoração 2 – Serviço único de envio de e-mail (Extract Class)
 
-**Arquivo:** `src/main/java/com/example/util/StringUtils.java`  
-**Pull Request:** https://github.com/exemplo/projeto/pull/2  
+**Arquivos:** `Codigo/src/main/java/br/edu/pucminas/moeda/service/EmailResgateService.java` (linhas 68 a 83) e `Codigo/src/main/java/br/edu/pucminas/moeda/service/EmailTransacaoService.java` (linhas 68 a 82)
+**Pull Request:**https://github.com/acmachado48/Lab03-LabDevSoft/pull/14
 
 #### 🔴 Antes
 ```java
-public String capitalizeName(String name) {
-    return name.substring(0, 1).toUpperCase() + name.substring(1);
+// EmailResgateService.java: falha no SMTP lança exceção dentro da transação do resgate
+private void enviar(String destinatario, String assunto, String template, Context context, String codigoCupom) {
+    MimeMessage mensagem = mailSender.createMimeMessage();
+    try {
+        MimeMessageHelper helper = new MimeMessageHelper(mensagem, true, StandardCharsets.UTF_8.name());
+        helper.setFrom(remetente);
+        helper.setTo(destinatario);
+        helper.setSubject(assunto);
+        helper.setText(templateEngine.process(template, context), true);
+        helper.addInline(CID_QR_CODE, new ByteArrayResource(qrCodeService.gerarPng(codigoCupom)), "image/png");
+    } catch (MessagingException exception) {
+        throw new MailPreparationException(
+                "Não foi possível preparar o email do cupom para " + destinatario, exception);
+    }
+    mailSender.send(mensagem);
 }
 
-public String capitalizeCity(String city) {
-    return city.substring(0, 1).toUpperCase() + city.substring(1);
+// EmailTransacaoService.java: mesmo código, mas a falha é apenas registrada no log
+private void enviar(String destinatario, String assunto, String template, Context context) {
+    try {
+        MimeMessage mensagem = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mensagem, StandardCharsets.UTF_8.name());
+        helper.setFrom(remetente);
+        helper.setTo(destinatario);
+        helper.setSubject(assunto);
+        helper.setText(templateEngine.process(template, context), true);
+        mailSender.send(mensagem);
+    } catch (MessagingException | RuntimeException exception) {
+        log.warn("Nao foi possivel enviar o email \"{}\" para {}: {}",
+                assunto, destinatario, exception.getMessage());
+    }
 }
-
 ```
 
 #### 🟢 Depois
 ```java
-public String capitalize(String text) {
-    return text.substring(0, 1).toUpperCase() + text.substring(1);
+// Nova classe: service/EnvioEmailService.java
+@Service
+public class EnvioEmailService {
+    private static final Logger log = LoggerFactory.getLogger(EnvioEmailService.class);
+
+    /** Imagem embutida no corpo do e-mail, referenciada no template por cid:<contentId>. */
+    public record ImagemInline(String contentId, byte[] png) {}
+
+    private final JavaMailSender mailSender;
+    private final TemplateEngine templateEngine;
+    private final String remetente;
+
+    public EnvioEmailService(JavaMailSender mailSender, TemplateEngine templateEngine,
+                             @Value("${app.mail.from}") String remetente) {
+        this.mailSender = mailSender;
+        this.templateEngine = templateEngine;
+        this.remetente = remetente;
+    }
+
+    /**
+     * Envia um e-mail HTML a partir de um template Thymeleaf. Uma falha no SMTP é só
+     * registrada no log: a operação de negócio (envio de moedas ou resgate) já foi gravada.
+     */
+    public void enviarHtml(String destinatario, String assunto, String template,
+                           Context context, ImagemInline imagem) {
+        try {
+            MimeMessage mensagem = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mensagem, imagem != null, StandardCharsets.UTF_8.name());
+            helper.setFrom(remetente);
+            helper.setTo(destinatario);
+            helper.setSubject(assunto);
+            helper.setText(templateEngine.process(template, context), true);
+            if (imagem != null) {
+                helper.addInline(imagem.contentId(), new ByteArrayResource(imagem.png()), "image/png");
+            }
+            mailSender.send(mensagem);
+        } catch (MessagingException | RuntimeException exception) {
+            log.warn("Nao foi possivel enviar o email \"{}\" para {}: {}",
+                    assunto, destinatario, exception.getMessage());
+        }
+    }
 }
 
-public String capitalizeName(String name) {
-    return capitalize(name);
+// EmailResgateService.java: só monta o conteúdo do cupom e delega o envio
+private void enviar(String destinatario, String assunto, String template, Context context, String codigoCupom) {
+    envioEmailService.enviarHtml(destinatario, assunto, template, context,
+            new EnvioEmailService.ImagemInline(CID_QR_CODE, qrCodeService.gerarPng(codigoCupom)));
 }
 
-public String capitalizeCity(String city) {
-    return capitalize(city);
+// EmailTransacaoService.java: continua @Async e delega o envio
+private void enviar(String destinatario, String assunto, String template, Context context) {
+    envioEmailService.enviarHtml(destinatario, assunto, template, context, null);
 }
 ```
 
 #### ✔ Tipo de refatoração aplicada
-- **Replace Duplicated Code with Method**
+- **Extract Class** (com **Replace Duplicated Code with Method Call**)
 
 #### 📝 Justificativa
-Elimina duplicação e facilita manutenção.
+As duas classes de e-mail tinham o mesmo código de montagem e envio, mas com **políticas de erro diferentes**. O PR #10 corrigiu a falha de SMTP apenas no envio de moedas. No resgate, o e-mail continuou sendo enviado dentro da transação de `ResgateService.resgatar`, e qualquer falha (senha ausente ou porta bloqueada no Render) desfazia o resgate e devolvia 500 ao aluno. Com uma classe única, a mesma política vale para todos os e-mails: a duplicação desaparece, o resgate deixa de depender do SMTP, e `JavaMailSender`, `TemplateEngine` e o remetente passam a ser dependência de uma classe só (SRP). O envio do resgate foi mantido síncrono de propósito: com `@Async`, o contexto seria montado fora da transação, e o acesso à empresa da vantagem, carregada de forma *lazy*, causaria `LazyInitializationException`.
 
 ---
 
-### 3️⃣ Refatoração 3 – Melhoria de Nomes (Rename)
+### 3️⃣ Refatoração 3 – Escape de HTML no front-end (Extract Function)
 
-**Arquivo:** `src/main/java/com/example/controller/ProductController.java`  
-**Pull Request:** https://github.com/exemplo/projeto/pull/3  
+**Arquivos:** `Codigo/src/main/resources/static/js/config.js`, `Codigo/src/main/resources/static/js/professor.js` (linhas 43 e 44) e `Codigo/src/main/resources/static/js/aluno.js` (linhas 53 a 58)
+**Pull Request:** _(adicionar o link após abrir o PR)_
 
 #### 🔴 Antes
-```java
-@PostMapping("/x")
-public void x(@RequestBody Product p) {
-    if (p == null) return;
-    service.save(p);
-}
+```javascript
+// professor.js: o nome vem do auto-cadastro público do aluno
+alunos.forEach(aluno => {
+    select.innerHTML += `<option value="${aluno.id}">${aluno.nome} (${aluno.curso})</option>`;
+});
+
+// aluno.js: descrição e nome vêm do auto-cadastro público da empresa
+grid.innerHTML = vantagensGlobais.map(v => `
+    <div class="vantagem-card">
+        <img src="${v.foto}" alt="${v.descricao}" class="vantagem-foto" ...>
+        <div class="vantagem-body">
+            <span class="vantagem-empresa">${v.nomeEmpresa}</span>
+            <h3 class="vantagem-titulo">${v.descricao}</h3>
+            ...
+`).join('');
 ```
 
 #### 🟢 Depois
-```java
-@PostMapping("/save")
-public void saveProduct(@RequestBody Product product) {
-    if (product == null) return;
-    service.save(product);
+```javascript
+// config.js (carregado por todas as páginas)
+// Converte texto vindo da API em HTML seguro antes de usá-lo em innerHTML
+function escaparHtml(valor) {
+    return String(valor ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
 }
+
+// professor.js
+alunos.forEach(aluno => {
+    select.innerHTML += `<option value="${aluno.id}">${escaparHtml(aluno.nome)} (${escaparHtml(aluno.curso)})</option>`;
+});
+
+// aluno.js
+grid.innerHTML = vantagensGlobais.map(v => `
+    <div class="vantagem-card">
+        <img src="${escaparHtml(v.foto)}" alt="${escaparHtml(v.descricao)}" class="vantagem-foto" ...>
+        <div class="vantagem-body">
+            <span class="vantagem-empresa">${escaparHtml(v.nomeEmpresa)}</span>
+            <h3 class="vantagem-titulo">${escaparHtml(v.descricao)}</h3>
+            ...
+`).join('');
 ```
 
 #### ✔ Tipo de refatoração aplicada
-- **Rename Method / Rename Parameter**
+- **Extract Function** (introdução de uma função utilitária reutilizada em todas as páginas)
 
 #### 📝 Justificativa
-Melhora a clareza e expressividade do código.
+O cadastro de aluno e o de empresa são públicos, e o texto cadastrado era inserido no HTML das outras páginas sem escape. Um aluno com nome `<img src=x onerror="...">` executava código no navegador do professor, que guarda o token JWT no `localStorage`. Isso é **XSS armazenado** (OWASP A03 – Injection) e permite sequestrar a sessão. Concentrar o escape em uma única função em `config.js` (o único script carregado por todas as páginas) evita repetir a lógica em cada tela e torna o padrão fácil de seguir nos demais pontos que usam `innerHTML` (`professor.js`, linhas 73 e 74, `empresa.js` e `script.js`). Também protege atributos como `alt` e `src` contra o fechamento das aspas.
 
 ---
 
 ## 9. 📄 Conclusão
 
-A análise crítica permitiu identificar aspectos importantes relacionados à **arquitetura**, **qualidade do código** e **organização geral do projeto**. A investigação detalhada evidenciou pontos positivos, como boas escolhas tecnológicas, mas também expôs problemas que comprometem a **manutenibilidade**, **segurança** e **performance** do sistema.
+A análise mostrou um projeto com **boa base de arquitetura**: camadas bem definidas, DTOs com validação, autenticação JWT com BCrypt, autorização por recurso com `@PreAuthorize`, tratamento centralizado de exceções sem vazamento de detalhes, deploy em nuvem documentado e um README completo. Os pontos fracos estão menos no desenho e mais na **segurança operacional, nos testes e no processo**:
+- uma senha de app do Gmail publicada no `application.properties` de um repositório público;
+- XSS armazenado no front-end, porque os dados da API vão para `innerHTML` sem escape;
+- o resgate ainda é desfeito quando o SMTP falha, embora o problema já tenha sido corrigido no envio de moedas;
+- regras documentadas que não foram implementadas (crédito semestral e restrição por instituição) e saldos sem controle de concorrência;
+- cobertura de testes baixa, sem testes para as regras de negócio centrais;
+- nenhum uso de issues, PRs sem revisão e, na maioria, sem descrição, e nenhuma tag ou release.
 
-As refatorações propostas tiveram impacto direto na **melhoria da legibilidade**, **redução de duplicidade**, **aumento da coesão** e **clareza das responsabilidades**. Além disso, práticas recomendadas foram introduzidas para tornar o código mais robusto, mitigando riscos como:
-- validações inconsistentes;
-- trechos suscetíveis a falhas de segurança (ex.: falta de sanitização ou verificações frágeis);
-- métodos extensos e difíceis de testar;
-- rotinas com potencial para degradação de desempenho.
+As três refatorações propostas atacam diretamente parte desses problemas: **eliminam duplicação** (validação de credenciais e envio de e-mail), **corrigem um bug de produção** (resgate desfeito por falha de SMTP) e **fecham uma vulnerabilidade** (XSS armazenado), sem mudar o comportamento esperado das funcionalidades.
 
-A análise também mostrou que melhorias adicionais podem ser adotadas, como:
-- padronização da comunicação via **Conventional Commits**;
-- reforço das práticas de **segurança** (validações mais estruturadas, tratamento de exceções, prevenção de vulnerabilidades comuns);
-- otimizações de **performance**, incluindo redução de operações redundantes e melhor organização das responsabilidades do backend;
-- ampliação e atualização da **documentação**, incluindo requisitos de ambiente e instruções claras de execução;
-- tratamento cuidadoso das dependências utilizadas no projeto.
-
-Por fim, o processo reforçou a importância da **refatoração contínua**, **revisão estruturada de código** e **boas práticas de engenharia**, fundamentais para manter um software sustentável, escalável e seguro ao longo de seu ciclo de vida.
+Como próximos passos, recomendamos revogar a credencial exposta, implementar o crédito semestral, criar testes para os services de transação e resgate, adotar Conventional Commits e issues de forma consistente e automatizar build e testes com GitHub Actions. O processo reforçou a importância da **refatoração contínua** e da **revisão de código entre integrantes**: boa parte dos problemas encontrados teria sido percebida em um code review antes do merge.
 
 ---
 
 ## 10. 📚 Referências
-- Revisando alterações em Pull Requests:  
+- Revisando alterações em Pull Requests:
   https://docs.github.com/pt/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/commenting-on-a-pull-request
 
-- Guia oficial de **Conventional Commits**:  
+- Guia oficial de **Conventional Commits**:
   https://www.conventionalcommits.org/pt-br/v1.0.0/
 
-- Documentação do Spring Boot (boas práticas, segurança e performance):  
+- Documentação do Spring Boot (boas práticas, segurança e performance):
   https://docs.spring.io/spring-boot/docs/current/reference/htmlsingle/
 
-- OWASP Cheat Sheets (segurança em aplicações web):  
+- OWASP Cheat Sheets (segurança em aplicações web):
   https://cheatsheetseries.owasp.org/
+
+- OWASP Cross Site Scripting Prevention Cheat Sheet:
+  https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+
+- Martin Fowler, *Refactoring: Improving the Design of Existing Code* (catálogo de refatorações):
+  https://refactoring.com/catalog/
 
 ---
